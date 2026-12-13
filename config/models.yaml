@@ -1,0 +1,79 @@
+# Logical model aliases -> concrete provider models.
+# Business code only ever refers to aliases (supervisor, fast, reasoning, embedding).
+# Provider names appear only in this file and in adapter modules.
+
+default_alias: fast
+
+aliases:
+  supervisor:
+    primary: qwen/qwen-max
+    fallback: [deepseek/deepseek-chat]
+  fast:
+    primary: qwen/qwen-plus
+    fallback: [deepseek/deepseek-chat]
+  reasoning:
+    primary: deepseek/deepseek-reasoner
+    fallback: [qwen/qwen-plus]
+  embedding:
+    primary: qwen/text-embedding-v3
+    fallback: []
+
+models:
+  qwen/qwen-max:
+    provider: qwen
+    model: qwen-max
+    supports_tools: true
+    supports_json_schema: true
+    context_window: 32768
+    price_per_1m_input: 0
+    price_per_1m_output: 0
+  qwen/qwen-plus:
+    provider: qwen
+    model: qwen-plus
+    supports_tools: true
+    supports_json_schema: true
+    context_window: 131072
+    price_per_1m_input: 0
+    price_per_1m_output: 0
+  qwen/text-embedding-v3:
+    provider: qwen
+    model: text-embedding-v3
+    supports_tools: false
+    supports_json_schema: false
+    context_window: 8192
+    price_per_1m_input: 0
+    price_per_1m_output: 0
+  deepseek/deepseek-chat:
+    provider: deepseek
+    model: deepseek-chat
+    supports_tools: true
+    supports_json_schema: false
+    context_window: 65536
+    price_per_1m_input: 0
+    price_per_1m_output: 0
+  deepseek/deepseek-reasoner:
+    provider: deepseek
+    model: deepseek-reasoner
+    supports_tools: false
+    supports_json_schema: false
+    context_window: 65536
+    price_per_1m_input: 0
+    price_per_1m_output: 0
+
+providers:
+  qwen:
+    type: openai_compatible
+    base_url_env: QWEN_BASE_URL
+    api_key_env: QWEN_API_KEY
+  deepseek:
+    type: openai_compatible
+    base_url_env: DEEPSEEK_BASE_URL
+    api_key_env: DEEPSEEK_API_KEY
+  glm:
+    type: openai_compatible
+    base_url_env: GLM_BASE_URL
+    api_key_env: GLM_API_KEY
+  doubao:
+    type: openai_compatible
+    base_url_env: DOUBAO_BASE_URL
+    api_key_env: DOUBAO_API_KEY
