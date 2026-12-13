@@ -25,6 +25,7 @@ from database.models.integration import (
     SyncJob,
     WebhookEvent,
 )
+from database.models.metrics import DailyProductMetrics, DailyShopMetrics
 
 __all__ = [
     "Base",
@@ -46,4 +47,6 @@ __all__ = [
     "AuditLog",
     "ApiUsageLog",
     "OutboxEvent",
+    "DailyShopMetrics",
+    "DailyProductMetrics",
 ]
