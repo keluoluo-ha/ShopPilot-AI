@@ -20,6 +20,10 @@ dependencies = [
     "pyyaml",
     "cryptography",
     "celery",
+    "langgraph",
+    "langchain-core",
+    "langgraph-checkpoint-postgres",
+    "jsonschema",
 ]
 
 [build-system]

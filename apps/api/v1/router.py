@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from apps.api.v1.endpoints import auth, health, metrics, shops, sync, webhooks
+from apps.api.v1.endpoints import auth, health, metrics, shops, sync, webhooks, workflows
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -11,3 +11,4 @@ api_router.include_router(auth.router)
 api_router.include_router(sync.router)
 api_router.include_router(metrics.router)
 api_router.include_router(webhooks.router)
+api_router.include_router(workflows.router)

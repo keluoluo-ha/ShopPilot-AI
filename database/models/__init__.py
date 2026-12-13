@@ -26,6 +26,13 @@ from database.models.integration import (
     WebhookEvent,
 )
 from database.models.metrics import DailyProductMetrics, DailyShopMetrics
+from database.models.workflow import (
+    AgentRunRecord,
+    EvaluationRecord,
+    ToolCallRecordDB,
+    WorkflowEvent,
+    WorkflowRun,
+)
 
 __all__ = [
     "Base",
@@ -49,4 +56,9 @@ __all__ = [
     "OutboxEvent",
     "DailyShopMetrics",
     "DailyProductMetrics",
+    "WorkflowRun",
+    "WorkflowEvent",
+    "AgentRunRecord",
+    "ToolCallRecordDB",
+    "EvaluationRecord",
 ]

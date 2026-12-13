@@ -55,8 +55,8 @@ SellerOS 不是聊天机器人，而是一个能「规划 → 执行 → 评估 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | Phase 1A | 基础设施：FastAPI、PostgreSQL+pgvector、Redis、Docker Compose、数据模型、ModelRouter、Mock 适配器 | ✅ 已完成 |
-| Phase 1B | 数据接入：OAuth、同步服务、Semantic Layer、指标计算 | ⏳ 下一步 |
-| Phase 1C | 多 Agent：Supervisor、4 个领域 Agent、动态 DAG、Evaluator、Checkpoint | ⬜ 待开始 |
+| Phase 1B | 数据接入：OAuth、同步服务、Semantic Layer、指标计算 | ✅ 已完成 |
+| Phase 1C | 多 Agent：Supervisor、4 个领域 Agent、动态 DAG、Evaluator、Checkpoint | ✅ 已完成 |
 | Phase 1D | Dashboard：Next.js 前端 | ⬜ 待开始 |
 | Phase 1E | 日报与飞书通知 | ⬜ 待开始 |
 

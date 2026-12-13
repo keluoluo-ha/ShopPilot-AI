@@ -32,6 +32,11 @@ _TENANT_TABLES = [
     "webhook_events",
     "shop_authorizations",
     "shops",
+    "workflow_events",
+    "workflow_runs",
+    "agent_runs",
+    "tool_call_records",
+    "evaluation_records",
 ]
 
 

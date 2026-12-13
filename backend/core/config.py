@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     jwt_secret: str = ""
     tiktok_shop_endpoints_file: Path = Path("config/tiktok_shop_endpoints.yaml")
 
+    search_provider: str = "mock"
+    bocha_api_key: str = ""
+    bocha_base_url: str = "https://api.bochaai.com"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
