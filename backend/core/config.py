@@ -27,10 +27,22 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     model_config_path: Path = Path("config/models.yaml")
+    metrics_config_dir: Path = Path("config/metrics")
     llm_default_alias: str = "fast"
 
     tiktok_shop_provider: str = "mock"
     tiktok_shop_demo_now: str = "2026-12-01T00:00:00+08:00"
+    tiktok_shop_app_key: str = ""
+    tiktok_shop_app_secret: str = ""
+    tiktok_shop_redirect_uri: str = "http://localhost:8000/api/v1/auth/tiktok/callback"
+    tiktok_shop_authorize_url: str = ""
+    tiktok_shop_token_url: str = ""
+    tiktok_shop_api_base_url: str = ""
+    oauth_state_ttl_seconds: int = 600
+
+    token_encryption_key: str = ""
+    jwt_secret: str = ""
+    tiktok_shop_endpoints_file: Path = Path("config/tiktok_shop_endpoints.yaml")
 
     @property
     def cors_origin_list(self) -> list[str]:
