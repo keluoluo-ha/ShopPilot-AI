@@ -1,0 +1,15 @@
+# TikTok Shop Partner API endpoint paths.
+#
+# IMPORTANT: paths must be copied from the official documentation
+# (https://partner.tiktokshop.com/docv2/api-document) - never from memory.
+# While a path is empty the corresponding call raises NotConfiguredError.
+base_url: ""  # e.g. https://open-api.tiktokglobalshop.com (verify in docs)
+
+paths:
+  shop_info: ""
+  products: ""
+  product_detail: ""
+  orders: ""
+  order_detail: ""
+  inventory: ""
+  returns: ""
