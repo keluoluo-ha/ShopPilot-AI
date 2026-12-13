@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: selleros-postgres
+    environment:
+      POSTGRES_DB: selleros
+      POSTGRES_USER: selleros
+      POSTGRES_PASSWORD: selleros
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U selleros -d selleros"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - selleros-net
+
+  redis:
+    image: redis:6-alpine
+    container_name: selleros-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - selleros-net
+
+  adminer:
+    image: adminer
+    container_name: selleros-adminer
+    profiles: ["tools"]
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - selleros-net
+
+volumes:
+  pg_data:
+  redis_data:
+
+networks:
+  selleros-net:
+    driver: bridge
