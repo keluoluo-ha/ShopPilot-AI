@@ -1,0 +1,69 @@
+[project]
+name = "selleros"
+version = "0.1.0"
+description = "Multi-Agent Business Intelligence Operating System for TikTok Shop sellers"
+requires-python = ">=3.12"
+
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic",
+    "pydantic-settings",
+    "sqlalchemy[asyncio]",
+    "asyncpg",
+    "alembic",
+    "redis",
+    "httpx",
+    "openai",
+    "tenacity",
+    "structlog",
+    "pyyaml",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["apps*", "backend*", "database*"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "respx",
+    "ruff",
+    "mypy",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["database/migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+# B008: FastAPI's Depends()/Query() in defaults is the documented pattern.
+# UP046: keep classic Generic syntax for Pydantic models and repositories.
+ignore = ["B008", "UP046"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["database/migrations"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "live: requires real external services",
+    "integration: requires Docker databases",
+]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning:alembic.*"]
