@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.db import dispose_engine, get_session_factory
 from backend.integrations.tiktok_shop.fixtures import demo_data
 from backend.integrations.tiktok_shop.mock import MockTikTokShopAdapter
-from database.models.ecommerce import Inventory, Order, OrderItem, Product, ProductSku
+from database.models.ecommerce import Inventory, Order, OrderItem, Product, ProductSku, Return
 from database.models.identity import Shop, Tenant
 from database.repositories.base import ProductRepository, ShopRepository
 
@@ -92,6 +92,7 @@ async def _upsert_product(session: AsyncSession, tenant_id: int, shop_id: int, i
                 stock_quantity=sku_info.stock_quantity,
             )
             session.add(sku)
+    await session.flush()
     return product
 
 
@@ -142,7 +143,7 @@ async def _upsert_order(session: AsyncSession, tenant_id: int, shop: Shop, info)
 
 async def run_seed() -> dict[str, int]:
     adapter = MockTikTokShopAdapter()
-    counts = {"shops": 0, "products": 0, "orders": 0, "inventory": 0}
+    counts = {"shops": 0, "products": 0, "orders": 0, "inventory": 0, "returns": 0}
     async with get_session_factory()() as session:
         tenant = await _get_or_create_tenant(session)
         for shop_ref in demo_data.SHOPS:
@@ -157,43 +158,82 @@ async def run_seed() -> dict[str, int]:
 
             inventory = await adapter.list_inventory(info.external_id, limit=100)
             for inv in inventory.items:
+                # Inventory rows need a sku_id; look it up by external id.
+                sku = (
+                    await session.execute(
+                        select(ProductSku).where(
+                            ProductSku.tenant_id == tenant.id,
+                            ProductSku.external_id == inv.sku_external_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if sku is None:
+                    continue
                 exists = (
                     await session.execute(
-                        select(Inventory).where(
+                        select(Inventory.id).where(
                             Inventory.tenant_id == tenant.id,
                             Inventory.shop_id == shop.id,
+                            Inventory.sku_id == sku.id,
                             Inventory.warehouse_code == inv.warehouse_code,
-                            Inventory.sku_id.is_not(None),
                         )
                     )
                 ).first()
                 if exists is None:
-                    # Inventory rows need a sku_id; look it up by external id.
-                    sku = (
-                        await session.execute(
-                            select(ProductSku).where(
-                                ProductSku.tenant_id == tenant.id,
-                                ProductSku.external_id == inv.sku_external_id,
-                            )
+                    session.add(
+                        Inventory(
+                            tenant_id=tenant.id,
+                            shop_id=shop.id,
+                            sku_id=sku.id,
+                            warehouse_code=inv.warehouse_code,
+                            available_quantity=inv.available_quantity,
+                            safety_stock=inv.safety_stock,
                         )
-                    ).scalar_one_or_none()
-                    if sku is not None:
-                        session.add(
-                            Inventory(
-                                tenant_id=tenant.id,
-                                shop_id=shop.id,
-                                sku_id=sku.id,
-                                warehouse_code=inv.warehouse_code,
-                                available_quantity=inv.available_quantity,
-                                safety_stock=inv.safety_stock,
-                            )
-                        )
-                        counts["inventory"] += 1
+                    )
+                    counts["inventory"] += 1
 
             orders = await adapter.list_orders(info.external_id, limit=1000)
             for order_info in orders.items:
                 await _upsert_order(session, tenant.id, shop, order_info)
                 counts["orders"] += 1
+
+            returns = await adapter.list_returns(info.external_id, limit=1000)
+            for return_info in returns.items:
+                order_id = (
+                    await session.execute(
+                        select(Order.id).where(
+                            Order.tenant_id == tenant.id,
+                            Order.shop_id == shop.id,
+                            Order.external_id == return_info.order_external_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if order_id is None:
+                    continue
+                exists = (
+                    await session.execute(
+                        select(Return.id).where(
+                            Return.tenant_id == tenant.id,
+                            Return.order_id == order_id,
+                            Return.external_id == return_info.external_id,
+                        )
+                    )
+                ).first()
+                if exists is None:
+                    session.add(
+                        Return(
+                            tenant_id=tenant.id,
+                            order_id=order_id,
+                            external_id=return_info.external_id,
+                            status=return_info.status,
+                            reason=return_info.reason,
+                            refund_amount=return_info.refund_amount,
+                            currency=return_info.currency,
+                            requested_at=return_info.requested_at,
+                            resolved_at=return_info.resolved_at,
+                        )
+                    )
+                    counts["returns"] += 1
         await session.commit()
     await dispose_engine()
     return counts

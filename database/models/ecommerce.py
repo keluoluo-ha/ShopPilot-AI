@@ -121,6 +121,9 @@ class Inventory(TenantMixin, TimestampMixin, Base):
 
 class Return(TenantMixin, TimestampMixin, Base):
     __tablename__ = "returns"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "order_id", "external_id", name="uq_returns_order_external"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     order_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("orders.id"), nullable=False)
