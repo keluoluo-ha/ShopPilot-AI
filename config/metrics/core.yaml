@@ -1,0 +1,120 @@
+# Semantic layer metric definitions (declarative, reviewed).
+#
+# Each metric compiles into a view in the `semantic` schema:
+#   python -m backend.services.semantic_layer.compiler
+#
+# Metrics that share (schema, view) are combined into one SELECT, so they must
+# share the same grain and FROM clause. The FROM clause must be a subquery
+# that exposes every grain column exactly once, plus the columns expressions
+# use. `metric_date` is the order date in the shop's local timezone.
+
+metrics:
+  - name: gmv
+    label: 成交总额
+    description: 非取消订单的商品成交额（含平台补贴，按订单币种）。
+    schema: semantic
+    view: order_daily
+    grain: [tenant_id, shop_id, metric_date, currency]
+    expression: SUM(x.item_gmv_amount)
+    from_sql: >-
+      (SELECT o.tenant_id, o.shop_id, o.currency, o.status,
+              ((o.ordered_at_utc AT TIME ZONE s.timezone)::date) AS metric_date,
+              oi.item_gmv_amount, oi.item_revenue_amount, oi.quantity, o.id AS order_id
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         JOIN shops s ON s.id = o.shop_id) x
+    where:
+      - x.status <> 'CANCELLED'
+    source_tables: [order_items, orders, shops]
+
+  - name: paid_orders
+    label: 有效订单数
+    description: 非取消订单的订单数量。
+    schema: semantic
+    view: order_daily
+    grain: [tenant_id, shop_id, metric_date, currency]
+    expression: COUNT(DISTINCT x.order_id)
+    from_sql: >-
+      (SELECT o.tenant_id, o.shop_id, o.currency, o.status,
+              ((o.ordered_at_utc AT TIME ZONE s.timezone)::date) AS metric_date,
+              oi.item_gmv_amount, oi.item_revenue_amount, oi.quantity, o.id AS order_id
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         JOIN shops s ON s.id = o.shop_id) x
+    where:
+      - x.status <> 'CANCELLED'
+    source_tables: [order_items, orders, shops]
+
+  - name: units_sold
+    label: 售出件数
+    description: 非取消订单的商品件数。
+    schema: semantic
+    view: order_daily
+    grain: [tenant_id, shop_id, metric_date, currency]
+    expression: SUM(x.quantity)
+    from_sql: >-
+      (SELECT o.tenant_id, o.shop_id, o.currency, o.status,
+              ((o.ordered_at_utc AT TIME ZONE s.timezone)::date) AS metric_date,
+              oi.item_gmv_amount, oi.item_revenue_amount, oi.quantity, o.id AS order_id
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         JOIN shops s ON s.id = o.shop_id) x
+    where:
+      - x.status <> 'CANCELLED'
+    source_tables: [order_items, orders, shops]
+
+  - name: net_revenue
+    label: 净收入
+    description: 商品收入减去折扣（不含退货）。
+    schema: semantic
+    view: order_daily
+    grain: [tenant_id, shop_id, metric_date, currency]
+    expression: SUM(x.item_revenue_amount)
+    from_sql: >-
+      (SELECT o.tenant_id, o.shop_id, o.currency, o.status,
+              ((o.ordered_at_utc AT TIME ZONE s.timezone)::date) AS metric_date,
+              oi.item_gmv_amount, oi.item_revenue_amount, oi.quantity, o.id AS order_id
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         JOIN shops s ON s.id = o.shop_id) x
+    where:
+      - x.status <> 'CANCELLED'
+    source_tables: [order_items, orders, shops]
+
+  - name: return_rate
+    label: 退货率
+    description: 有退款的订单数 / 全部订单数（同一店铺同一天）。
+    schema: semantic
+    view: returns_daily
+    grain: [tenant_id, shop_id, metric_date, currency]
+    expression: >-
+      CASE WHEN COUNT(DISTINCT x.order_id) = 0 THEN 0
+      ELSE ROUND(
+        COUNT(DISTINCT CASE WHEN x.order_refund > 0 THEN x.order_id END)::numeric
+        / COUNT(DISTINCT x.order_id), 4) END
+    from_sql: >-
+      (SELECT o.tenant_id, o.shop_id, o.currency,
+              ((o.ordered_at_utc AT TIME ZONE s.timezone)::date) AS metric_date,
+              o.id AS order_id, COALESCE(r.refund, 0) AS order_refund
+         FROM orders o
+         JOIN shops s ON s.id = o.shop_id
+         LEFT JOIN (SELECT order_id, SUM(refund_amount) AS refund
+                      FROM returns GROUP BY order_id) r ON r.order_id = o.id) x
+    source_tables: [orders, returns, shops]
+
+  - name: refund_amount
+    label: 退款金额
+    description: 已处理退货的退款总额。
+    schema: semantic
+    view: returns_daily
+    grain: [tenant_id, shop_id, metric_date, currency]
+    expression: COALESCE(SUM(x.order_refund), 0)
+    from_sql: >-
+      (SELECT o.tenant_id, o.shop_id, o.currency,
+              ((o.ordered_at_utc AT TIME ZONE s.timezone)::date) AS metric_date,
+              o.id AS order_id, COALESCE(r.refund, 0) AS order_refund
+         FROM orders o
+         JOIN shops s ON s.id = o.shop_id
+         LEFT JOIN (SELECT order_id, SUM(refund_amount) AS refund
+                      FROM returns GROUP BY order_id) r ON r.order_id = o.id) x
+    source_tables: [orders, returns, shops]
