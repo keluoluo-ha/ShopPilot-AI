@@ -116,7 +116,7 @@ SellerOS 不是聊天机器人，而是一个能「规划 → 执行 → 评估 
 | 大模型 | 阿里云百炼 Qwen、DeepSeek、智谱 GLM（OpenAI 兼容接口） |
 | 前端 | Next.js、TypeScript、React、Ant Design、ECharts（Phase 1D） |
 | 任务队列 | Celery + Redis（Phase 1E） |
-| 可观测 | Langfuse、OpenTelemetry、structlog |
+| 可观测 | Prometheus 指标、Grafana 看板、OpenTelemetry、structlog |
 | 部署 | Docker、Docker Compose、Nginx |
 
 ## 快速开始

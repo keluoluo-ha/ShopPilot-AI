@@ -50,8 +50,8 @@
     │ （knowledge schema, 可重建索引）   │  │ Celery/状态  │
     └──────────────────────────────────┘  └──────────────┘
                  ┌─────────────┐  ┌──────────────┐
-                 │ Celery      │  │ Langfuse +   │
-                 │ (Redis)     │  │ OpenTelemetry│
+                 │ Celery      │  │ Prometheus + │
+                 │ (Redis)     │  │ Grafana      │
                  └─────────────┘  └──────────────┘
 ```
 
@@ -160,7 +160,7 @@ POST /api/v1/workflows
 - **配置：** `pydantic-settings` 读取环境变量；`config/` 存放声明式 YAML（市场、指标、模型），启动时加载并校验。
 - **日志：** 生产环境 `structlog` JSON，开发环境彩色控制台；每行日志带 `request_id`，必要时带 `tenant_id`、`workflow_id`。
 - **异常：** 领域异常体系，映射为统一 API 响应格式。
-- **可观测：** OpenTelemetry 追踪 HTTP、DB、LLM 和工具调用；配置 Langfuse 后上报 LLM Trace。
+- **可观测：** Prometheus 采集指标（HTTP QPS/延迟/错误率、LLM Token 与成本、工具调用、Agent 任务成功率），Grafana 做看板；OpenTelemetry 提供 Trace；单次调用的完整明细保存在数据库 `agent_runs`/`agent_messages` 中。
 - **安全：** JWT 认证、租户范围依赖、Token 加密、限流、Prompt Injection 隔离。
 - **测试：** 单元（纯逻辑）、契约（respx/Mock）、集成（Docker 数据库）、Agent（Fixture LLM）、Workflow（录制 LLM Trace）、评估（Benchmark）。
 
@@ -211,7 +211,7 @@ docker compose:
   beat    → Celery Beat
   postgres (pgvector)
   redis
-  （profile: monitoring）Langfuse 栈（可选）
+  （profile: monitoring）Prometheus + Grafana 栈（可选）
 ```
 
 本地开发时可以只在 Docker 里跑数据库，api/web 直接跑在宿主机上。

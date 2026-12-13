@@ -176,7 +176,7 @@ AI 视频生成、达人建联、自动广告投放、自动订单处理、退�
 | 性能 | Demo 数据下仪表盘查询 < 2 秒；Mock 数据 + 远程 LLM 下单个业务 Workflow < 3 分钟。 |
 | 可靠性 | 退避重试、所有外部调用有超时、幂等写入、Workflow 可恢复。 |
 | 安全 | 密钥走环境变量/密钥管理；OAuth Token 加密；审计日志；防 Prompt Injection；限流。 |
-| 可观测 | 结构化 JSON 日志，含 request/workflow ID；OpenTelemetry Trace；Langfuse LLM Trace（本地可选）。 |
+| 可观测 | 结构化 JSON 日志，含 request/workflow ID；Prometheus 指标 + Grafana 看板；OpenTelemetry Trace。 |
 | 可测试 | 单元、集成、Agent 契约、Workflow 测试 + Benchmark 评估。 |
 | 可移植 | Docker Compose 支持 Windows/macOS/Linux；Phase 1 不用 Kubernetes。 |
 | 数据质量 | 来源标注（`platform`/`third_party_estimate`/`public_web`/`llm_inference`）、新鲜度时间戳、显式 `unavailable`。 |
