@@ -64,12 +64,17 @@
 | 1B-9 | 测试：契约、同步幂等、指标正确性、租户隔离 | tests |
 
 ### 验收标准
-- [ ] OAuth 回调加密存储 Token（Mock 路径完整测试）。
-- [ ] 同步幂等：执行两次不会产生重复数据。
-- [ ] Semantic Layer 中每个指标都有已知输入的单元测试。
-- [ ] 只读执行器能拦截非白名单 SQL 和跨租户访问。
-- [ ] 日聚合结果与从原始数据重算的结果一致。
-- [ ] 若真实 API 不可用，Mock 路径满足全部测试，文档明确说明状态。
+- [x] OAuth 回调加密存储 Token（Mock 路径完整测试）。
+- [x] 同步幂等：执行两次不会产生重复数据。
+- [x] Semantic Layer 中每个指标都有已知输入的单元测试。
+- [x] 只读执行器能拦截非白名单 SQL 和跨租户访问。
+- [x] 日聚合结果与从原始数据重算的结果一致。
+- [x] 若真实 API 不可用，Mock 路径满足全部测试，文档明确说明状态。
+
+### 1B 实现状态（2026-12-13）
+- **已完成并在 Mock 路径下验证：** OAuth（state 单次有效、AES-256-GCM Token 加密）、HMAC 签名客户端（端点路径全部外置到 `config/tiktok_shop_endpoints.yaml`，未填写时抛 `NotConfiguredError`）、幂等同步服务（游标记录在 `sync_jobs`）、Celery 任务、Semantic Layer（YAML 指标 → `semantic` 视图）、只读查询执行器（白名单 + 强制租户过滤 + 行数上限 + 语句超时）、日聚合（`daily_shop_metrics` / `daily_product_metrics`）、Webhook（验签 + 幂等入库）。
+- **未验证：** 真实 TikTok Shop Partner API 调用。官方接口地址、参数和响应结构必须以官方文档为准，当前配置为空，`TIKTOK_SHOP_PROVIDER=real` 时相关调用会明确报错而不是猜测。
+- **测试：** `71 passed`（单元 62 + 集成 9），ruff/mypy strict 全部通过。
 
 ---
 

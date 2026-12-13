@@ -45,7 +45,6 @@ services:
         condition: service_healthy
     networks:
       - selleros-net
-
 volumes:
   pg_data:
   redis_data:

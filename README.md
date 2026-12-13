@@ -142,7 +142,10 @@ docker compose up -d postgres redis
 # 4. 写入 Demo 数据（幂等，可重复执行）
 .\.venv\Scripts\python.exe -m database.seeds.seed_demo
 
-# 5. 启动 API
+# 5. 编译语义层视图（指标定义见 config/metrics/*.yaml）
+.\.venv\Scripts\python.exe -m backend.services.semantic_layer.compiler
+
+# 6. 启动 API
 .\.venv\Scripts\python.exe -m uvicorn apps.api.main:app --reload
 ```
 
@@ -159,6 +162,15 @@ docker compose up -d postgres redis
 | GET | `/api/v1/shops/{shop_id}` | 店铺详情 |
 | GET | `/api/v1/shops/{shop_id}/products` | 商品列表（游标分页，`limit` 1–100） |
 | GET | `/api/v1/shops/{shop_id}/orders` | 订单列表（游标分页） |
+| GET | `/api/v1/auth/tiktok/authorize` | 返回 OAuth 授权链接（需 `X-Tenant-ID` 头） |
+| GET | `/api/v1/auth/tiktok/callback` | OAuth 回调，加密保存 Token |
+| POST | `/api/v1/sync/shops/{shop_id}` | 同步店铺/商品/订单/库存/退货（幂等，可传 `full=true`） |
+| POST | `/api/v1/sync/shops/{shop_id}/aggregate` | 按日期区间聚合日指标 |
+| GET | `/api/v1/metrics` | 语义层指标目录（口径、粒度、来源表） |
+| POST | `/api/v1/metrics/query` | 只读查询（仅白名单语义视图，强制租户过滤与行数上限） |
+| POST | `/api/v1/webhooks/tiktok-shop` | TikTok Shop Webhook（验签、幂等入库） |
+
+> `X-Tenant-ID` 是 JWT 鉴权上线前的临时租户标识。
 
 统一响应格式：
 
@@ -183,9 +195,18 @@ Copy-Item .env.example .env
 |---|---|---|
 | `DATABASE_URL` | `postgresql+asyncpg://selleros:selleros@localhost:5432/selleros` | PostgreSQL 连接串 |
 | `REDIS_URL` | `redis://localhost:6380/0` | Redis（宿主机 6380，避免与本机已有 Redis 冲突） |
-| `TIKTOK_SHOP_PROVIDER` | `mock` | `mock` 使用 Demo 数据；`real` 需 Phase 1B |
+| `TIKTOK_SHOP_PROVIDER` | `mock` | `mock` 使用 Demo 数据；`real` 需配置官方凭证 |
+| `TOKEN_ENCRYPTION_KEY` | 空 | OAuth Token 的 AES-256-GCM 密钥（base64url，32 字节）；空值时无法保存/读取加密 Token |
+| `TIKTOK_SHOP_APP_KEY` / `TIKTOK_SHOP_APP_SECRET` | 空 | 真实 API 与 Webhook 验签凭证 |
+| `TIKTOK_SHOP_ENDPOINTS_FILE` | `config/tiktok_shop_endpoints.yaml` | 官方接口路径（必须按文档填写，代码中不硬编码） |
 | `MODEL_CONFIG_PATH` | `config/models.yaml` | 模型别名配置 |
 | `LLM_DEFAULT_ALIAS` | `fast` | 默认模型别名 |
+
+生成加密密钥：
+
+```powershell
+.\.venv\Scripts\python.exe -c "from backend.core.crypto import generate_key; print(generate_key())"
+```
 
 模型别名到具体模型（Qwen / DeepSeek / GLM）的映射在 `config/models.yaml` 中配置，业务代码中不出现供应商名称。
 
@@ -196,9 +217,15 @@ Copy-Item .env.example .env
 ├── apps/
 │   └── api/                     FastAPI 应用（入口、v1 路由、端点）
 ├── backend/
-│   ├── core/                    配置、日志、异常、数据库、Redis
-│   ├── services/model_router/    模型路由（别名 → 供应商 → 降级）
-│   ├── integrations/tiktok_shop/ 适配器接口、Mock、Real 桩
+│   ├── core/                    配置、日志、异常、数据库、Redis、加密
+│   ├── services/
+│   │   ├── model_router/         模型路由（别名 → 供应商 → 降级）
+│   │   ├── sync/                 TikTok Shop 幂等同步
+│   │   ├── semantic_layer/       指标定义、注册表、编译为 SQL 视图
+│   │   ├── query/               只读查询执行器（白名单、租户过滤、超时）
+│   │   └── metrics/             日指标聚合
+│   ├── integrations/tiktok_shop/ 适配器接口、Mock、Real、OAuth、签名客户端
+│   ├── workers/                 Celery 应用与任务
 │   ├── agents/                  （Phase 1C 领域 Agent）
 │   ├── orchestration/           （Phase 1C LangGraph 编排）
 │   └── tools/                   （Phase 1C Tool Gateway）
@@ -207,7 +234,10 @@ Copy-Item .env.example .env
 │   ├── repositories/            租户隔离的数据访问
 │   ├── migrations/              Alembic
 │   └── seeds/                   Demo 数据
-├── config/models.yaml           模型别名配置
+├── config/
+│   ├── models.yaml              模型别名配置
+│   ├── metrics/                 语义层指标定义（YAML）
+│   └── tiktok_shop_endpoints.yaml  官方接口路径
 ├── tests/                       单元与集成测试
 ├── docs/                        规划文档（中文）
 ├── infrastructure/docker/       PostgreSQL 初始化脚本
@@ -222,14 +252,14 @@ Phase 1 分五个阶段推进（详见 [docs/ROADMAP.md](docs/ROADMAP.md)）：
 
 ```text
 1A 基础设施 ──→ 1B 数据接入 ──→ 1C 多 Agent ──→ 1D Dashboard ──→ 1E 日报通知
-   ✅ 完成         ⏳ 下一步        待开始          待开始          待开始
+   ✅ 完成         ✅ 完成         待开始          待开始          待开始
 ```
 
 ## 测试与质量检查
 
 ```powershell
-# 离线单元测试（不依赖网络或数据库）
-.\.venv\Scripts\python.exe -m pytest -m "not integration"
+# 集成测试（需要 Docker 里的 PostgreSQL）
+.\.venv\Scripts\python.exe -m pytest -m integration
 
 # 代码风格
 .\.venv\Scripts\python.exe -m ruff check .
@@ -239,7 +269,7 @@ Phase 1 分五个阶段推进（详见 [docs/ROADMAP.md](docs/ROADMAP.md)）：
 .\.venv\Scripts\python.exe -m mypy .
 ```
 
-当前状态：`21 passed`，ruff/mypy 全部通过。
+当前状态：`71 passed`（单元 62 + 集成 9），ruff/mypy 全部通过。
 
 ## 文档
 

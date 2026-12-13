@@ -18,6 +18,8 @@ dependencies = [
     "tenacity",
     "structlog",
     "pyyaml",
+    "cryptography",
+    "celery",
 ]
 
 [build-system]
