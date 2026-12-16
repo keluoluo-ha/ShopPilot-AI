@@ -61,6 +61,29 @@ async def start_workflow(
     return ApiResponse.ok(result)
 
 
+@router.get("")
+async def list_workflows(
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> ApiResponse[list[dict[str, Any]]]:
+    runs = await WorkflowService(session).list_runs(tenant_id, limit=limit)
+    return ApiResponse.ok(
+        [
+            {
+                "workflow_id": run.workflow_id,
+                "status": run.status,
+                "query": run.user_query,
+                "replan_count": run.replan_count,
+                "started_at": run.started_at,
+                "finished_at": run.finished_at,
+                "has_report": run.final_report is not None,
+            }
+            for run in runs
+        ]
+    )
+
+
 @router.get("/{workflow_id}")
 async def get_workflow(
     workflow_id: str,

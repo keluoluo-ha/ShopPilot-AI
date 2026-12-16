@@ -1,0 +1,109 @@
+// Shared API types mirroring the FastAPI responses.
+
+export interface ApiResponse<T> {
+  code: number;
+  message: string;
+  data: T;
+  request_id?: string;
+}
+
+export interface WorkflowSection {
+  task_key: string;
+  agent: string;
+  summary: string;
+  findings: { claim: string; evidence_refs: string[]; source_type: string }[];
+  metrics: Record<string, string>;
+  recommendations: { action: string; rationale: string; priority: string }[];
+  confidence: string;
+}
+
+export interface FinalReport {
+  workflow_id: string;
+  query: string;
+  generated_at: string;
+  status: "completed" | "partial";
+  sections: WorkflowSection[];
+  evaluation: Record<string, unknown> | null;
+  failed_tasks: string[];
+  errors: { stage?: string; task?: string; message?: string }[];
+}
+
+export interface WorkflowStartResult {
+  workflow_id: string;
+  status: string;
+  final_report: FinalReport | null;
+  replan_count: number;
+}
+
+export interface TraceEvent {
+  sequence: number;
+  event: string;
+  payload: Record<string, unknown>;
+}
+
+export interface WorkflowTrace {
+  workflow_id: string;
+  status: string;
+  user_query: string;
+  intent: Record<string, unknown>;
+  execution_plan: Record<string, unknown>;
+  replan_count: number;
+  final_report: FinalReport | null;
+  usage: { input_tokens: number; output_tokens: number };
+  timeline: TraceEvent[];
+  agent_runs: {
+    task_key: string;
+    agent: string;
+    status: string;
+    model: string;
+    input_tokens: number;
+    output_tokens: number;
+    latency_ms: number;
+    confidence: string;
+    summary: string;
+    error: string | null;
+  }[];
+  tool_calls: {
+    task_key: string;
+    agent: string;
+    tool: string;
+    status: string;
+    arguments: Record<string, unknown>;
+    latency_ms: number;
+    error: string | null;
+  }[];
+  evaluations: {
+    attempt: number;
+    task_completed: boolean;
+    data_accuracy: number;
+    evidence_score: number;
+    should_replan: boolean;
+    issues: string[];
+    feedback: string;
+  }[];
+}
+
+export interface MetricRow {
+  date: string;
+  gmv: string;
+  net_revenue: string;
+  refund: string;
+  paid_orders: number;
+  cancelled_orders: number;
+  units: number;
+}
+
+export interface MetricsQueryResult {
+  columns: string[];
+  rows: (string | number | null)[][];
+  row_count: number;
+  truncated: boolean;
+}
+
+export interface MetricDefinition {
+  name: string;
+  description: string;
+  grain: string;
+  view: string;
+  expression: string;
+}

@@ -128,10 +128,16 @@ Next.js 界面：Overview、Product Analytics、AI Business Analyst、Agent Work
 | 1D-7 | E2E 冒烟测试（可选 Playwright） |
 
 ### 验收标准
-- [ ] 4 个 Demo 都能在 UI 中看到，并带 Demo 数据标注。
-- [ ] 自然语言问数展示解析后的计划、指标定义、来源和时间范围。
-- [ ] Agent Workspace 实时渲染 SSE 事件和最终 Trace。
-- [ ] 数据不可用时任何页面都不显示编造的数字。
+- [x] 4 个 Demo 都能在 UI 中看到，并带 Demo 数据标注。
+- [x] 自然语言问数展示解析后的计划、指标定义、来源和时间范围。
+- [x] Agent Workspace 实时渲染 SSE 事件和最终 Trace。
+- [x] 数据不可用时任何页面都不显示编造的数字。
+
+### 1D 实现状态（2026-12-16）
+- **已完成：** `web/`（Next.js 16 App Router + TypeScript + Ant Design 6 + ECharts），5 个页面：Overview（KPI、GMV/订单趋势、币种拆分）、Product Analytics（AOV 趋势、店铺×日期排行）、AI Business Analyst（提问 → 计划/证据/报告）、Agent Workspace（DAG、实时 SSE 事件、工具审计、评估、报告）、Daily Reports（历史运行）。
+- **新增后端端点：** `GET /api/v1/workflows`（租户范围内最近运行列表），供 Daily Reports 页面使用。
+- **验证：** `npm run build` 与 `npm run lint` 通过；后端 `102 passed`，ruff / mypy strict 通过。
+- **说明：** 前端使用 Ant Design 的 cssinjs，与 Next 16 的 Cache Components 预渲染检查冲突，因此在 `next.config.ts` 中关闭了 `cacheComponents`。
 
 ---
 

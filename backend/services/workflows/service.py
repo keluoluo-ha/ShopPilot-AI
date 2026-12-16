@@ -64,6 +64,20 @@ class WorkflowService:
             raise NotFoundError(f"Workflow {workflow_id} not found")
         return run
 
+    async def list_runs(self, tenant_id: int, *, limit: int = 20) -> list[WorkflowRun]:
+        return list(
+            (
+                await self._session.execute(
+                    select(WorkflowRun)
+                    .where(WorkflowRun.tenant_id == tenant_id)
+                    .order_by(WorkflowRun.started_at.desc())
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
     async def finish_run(
         self,
         tenant_id: int,
