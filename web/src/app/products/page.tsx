@@ -18,9 +18,16 @@ FROM semantic.order_daily ORDER BY metric_date`;
 
 function rowsToObjects(result: MetricsQueryResult | null): Record<string, string | number | null>[] {
   if (!result) return [];
-  return result.rows.map((row) =>
-    Object.fromEntries(result.columns.map((col, i) => [col, row[i]])),
-  );
+  // The API returns rows as objects keyed by column; tolerate array rows too.
+  return result.rows.map((row) => {
+    if (row !== null && typeof row === "object" && !Array.isArray(row)) {
+      return row as unknown as Record<string, string | number | null>;
+    }
+    const values = Array.isArray(row) ? row : [];
+    return Object.fromEntries(
+      result.columns.map((col, i) => [col, values[i] ?? null]),
+    ) as Record<string, string | number | null>;
+  });
 }
 
 export default function ProductsPage() {

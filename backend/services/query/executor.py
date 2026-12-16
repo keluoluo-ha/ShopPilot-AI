@@ -77,9 +77,37 @@ def enforce_limit(sql: str, limit: int) -> int:
     return min(limit, MAX_ROW_LIMIT)
 
 
-def tenant_wrapped_sql(sql: str, *, tenant_param: str = "tenant_id") -> str:
-    """Wrap the query so only the caller tenant's rows are visible."""
-    return f"SELECT * FROM (\n{sql}\n) AS user_query\nWHERE {tenant_param} = :{tenant_param}"
+def tenant_wrapped_sql(
+    sql: str, *, allowed_views: set[str] | None = None, tenant_param: str = "tenant_id"
+) -> str:
+    """Enforce tenant isolation by rewriting every whitelisted relation.
+
+    Each `FROM/JOIN <view>` becomes `(SELECT * FROM <view> WHERE tenant_id = :tenant_id)
+    AS <alias>`. The filter runs inside the view scan, so aggregation, GROUP BY,
+    joins and CTEs all stay valid, and a query can never see another tenant's
+    rows even if it never mentions the tenant column itself.
+    """
+    inner = _strip_trailing_semicolon(sql)
+    views = {v.lower() for v in (allowed_views or set())}
+    bare_views = {v.split(".")[-1] for v in views}
+    alias_counter = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal alias_counter
+        keyword, relation = match.group(1), match.group(2)
+        if relation.lower() not in views and relation.lower() not in bare_views:
+            return match.group(0)
+        alias_counter += 1
+        alias = f"_tenant_scope_{alias_counter}"
+        return (
+            f"{keyword} (SELECT * FROM {relation} WHERE {tenant_param} = :{tenant_param}) "
+            f"AS {alias}"
+        )
+
+    rewritten = re.sub(
+        r"\b(from|join)\s+([a-zA-Z_][\w.]*)", replace, inner, flags=re.IGNORECASE
+    )
+    return rewritten
 
 
 class ReadOnlyQueryExecutor:
@@ -99,15 +127,18 @@ class ReadOnlyQueryExecutor:
     async def execute(self, sql: str, *, limit: int = DEFAULT_ROW_LIMIT) -> QueryResult:
         statement = validate_sql(sql, self._allowed_views)
         row_limit = enforce_limit(sql, limit)
-        wrapped = tenant_wrapped_sql(statement)
+        scoped = tenant_wrapped_sql(statement, allowed_views=self._allowed_views)
 
         await self._session.execute(
             text("SELECT set_config('statement_timeout', :timeout, true)"),
             {"timeout": f"{self._timeout_ms}ms"},
         )
         try:
+            # LIMIT is applied outside the user statement so an existing LIMIT
+            # inside it never produces invalid double-LIMIT SQL.
+            limited = f"SELECT * FROM (\n{scoped}\n) AS _limited\nLIMIT {row_limit + 1}"
             result = await self._session.execute(
-                text(wrapped + f"\nLIMIT {row_limit + 1}"), {"tenant_id": self._tenant_id}
+                text(limited), {"tenant_id": self._tenant_id}
             )
         except DBAPIError as exc:
             raise ValidationError(f"Query failed: {exc.orig}") from exc

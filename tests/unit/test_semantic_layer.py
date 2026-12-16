@@ -125,3 +125,65 @@ def test_unsafe_sql_rejected(sql: str) -> None:
 def test_empty_sql_rejected() -> None:
     with pytest.raises(ValidationError):
         validate_sql("   ", ALLOWED)
+
+
+# ------------------------------------------------------------- tenant wrapping
+def test_every_view_reference_is_tenant_scoped() -> None:
+    from backend.services.query.executor import tenant_wrapped_sql
+
+    scoped = tenant_wrapped_sql(
+        "SELECT metric_date, gmv FROM semantic.order_daily", allowed_views=ALLOWED
+    )
+    assert (
+        "FROM (SELECT * FROM semantic.order_daily WHERE tenant_id = :tenant_id)"
+        in scoped
+    )
+
+
+def test_group_by_query_keeps_shape() -> None:
+    from backend.services.query.executor import tenant_wrapped_sql
+
+    sql = "SELECT currency, SUM(gmv) AS gmv FROM semantic.order_daily GROUP BY currency"
+    scoped = tenant_wrapped_sql(sql, allowed_views=ALLOWED)
+    assert "GROUP BY currency" in scoped
+    assert scoped.count("WHERE tenant_id = :tenant_id") == 1
+
+
+def test_join_scopes_both_relations() -> None:
+    from backend.services.query.executor import tenant_wrapped_sql
+
+    sql = (
+        "SELECT o.metric_date, r.refund_amount FROM semantic.order_daily o "
+        "JOIN semantic.returns_daily r ON r.metric_date = o.metric_date"
+    )
+    scoped = tenant_wrapped_sql(sql, allowed_views=ALLOWED)
+    assert scoped.count("WHERE tenant_id = :tenant_id") == 2
+
+
+def test_cte_body_is_scoped() -> None:
+    from backend.services.query.executor import tenant_wrapped_sql
+
+    sql = "WITH x AS (SELECT gmv FROM semantic.order_daily) SELECT SUM(gmv) FROM x"
+    scoped = tenant_wrapped_sql(sql, allowed_views=ALLOWED)
+    assert "SELECT * FROM semantic.order_daily WHERE tenant_id = :tenant_id" in scoped
+
+
+@pytest.mark.asyncio
+async def test_executor_keeps_user_limit_valid() -> None:
+    """A LIMIT inside the user query must not produce double-LIMIT SQL."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    from backend.services.query.executor import ReadOnlyQueryExecutor
+
+    session = MagicMock()
+    session.execute = AsyncMock(return_value=MagicMock(fetchall=lambda: [], keys=lambda: []))
+    executor = ReadOnlyQueryExecutor(session, tenant_id=1, allowed_views=ALLOWED)
+    await executor.execute("SELECT gmv FROM semantic.order_daily LIMIT 20", limit=100)
+
+    executed = [call.args[0] for call in session.execute.call_args_list]
+    compiled = [str(statement) for statement in executed]
+    assert any("LIMIT 20" in sql for sql in compiled)
+    # The user LIMIT stays inside a subquery; the enforced limit is the outer one.
+    final = compiled[-1]
+    assert final.endswith("LIMIT 101")
+    assert "LIMIT 20\n) AS _limited" in final

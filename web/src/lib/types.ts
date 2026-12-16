@@ -95,7 +95,7 @@ export interface MetricRow {
 
 export interface MetricsQueryResult {
   columns: string[];
-  rows: (string | number | null)[][];
+  rows: (Record<string, string | number | null> | (string | number | null)[])[];
   row_count: number;
   truncated: boolean;
 }

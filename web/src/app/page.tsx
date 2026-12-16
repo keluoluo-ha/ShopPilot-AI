@@ -10,14 +10,22 @@ import { api } from "@/lib/api";
 import type { MetricsQueryResult } from "@/lib/types";
 
 // Analytics pages only ever SELECT from whitelisted semantic views.
-const DAILY_SQL = `SELECT metric_date, gmv, paid_orders FROM semantic.order_daily ORDER BY metric_date`;
+const DAILY_SQL = `SELECT metric_date, SUM(gmv) AS gmv, SUM(paid_orders) AS paid_orders
+FROM semantic.order_daily GROUP BY metric_date ORDER BY metric_date`;
 const CURRENCY_SQL = `SELECT currency, SUM(gmv) AS gmv FROM semantic.order_daily GROUP BY currency ORDER BY gmv DESC`;
 
 function rowsToObjects(result: MetricsQueryResult | null): Record<string, string | number | null>[] {
   if (!result) return [];
-  return result.rows.map((row) =>
-    Object.fromEntries(result.columns.map((col, i) => [col, row[i]])),
-  );
+  // The API returns rows as objects keyed by column; tolerate array rows too.
+  return result.rows.map((row) => {
+    if (row !== null && typeof row === "object" && !Array.isArray(row)) {
+      return row as unknown as Record<string, string | number | null>;
+    }
+    const values = Array.isArray(row) ? row : [];
+    return Object.fromEntries(
+      result.columns.map((col, i) => [col, values[i] ?? null]),
+    ) as Record<string, string | number | null>;
+  });
 }
 
 export default function OverviewPage() {
