@@ -37,6 +37,8 @@ _TENANT_TABLES = [
     "agent_runs",
     "tool_call_records",
     "evaluation_records",
+    "notification_deliveries",
+    "insight_reports",
 ]
 
 

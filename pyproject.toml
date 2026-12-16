@@ -41,6 +41,7 @@ dev = [
     "respx",
     "ruff",
     "mypy",
+    "types-PyYAML",
 ]
 
 [tool.ruff]

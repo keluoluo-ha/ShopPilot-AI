@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     bocha_api_key: str = ""
     bocha_base_url: str = "https://api.bochaai.com"
 
+    notification_provider: str = "mock"
+    feishu_webhook_url: str = ""
+    reports_config_file: Path = Path("config/reports.yaml")
+    dashboard_base_url: str = "http://localhost:3000"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

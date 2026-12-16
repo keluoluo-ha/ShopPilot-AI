@@ -3,6 +3,7 @@
 
 import type {
   ApiResponse,
+  InsightReport,
   MetricsQueryResult,
   TraceEvent,
   WorkflowStartResult,
@@ -74,6 +75,14 @@ export const api = {
         has_report: boolean;
       }[]
     >("/workflows"),
+
+  listReports: () => request<InsightReport[]>("/reports"),
+
+  notifyReport: (reportId: number, messageType: "text" | "card") =>
+    request<{ delivery_id: number; status: string; provider_mode: string }>(
+      `/reports/${reportId}/notify?message_type=${messageType}`,
+      { method: "POST" },
+    ),
 
   getTrace: (workflowId: string) => request<WorkflowTrace>(`/workflows/${workflowId}/trace`),
 

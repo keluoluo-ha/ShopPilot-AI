@@ -13,9 +13,15 @@ from datetime import date
 from typing import Any
 
 from backend.core.db import dispose_engine, get_session_factory
+from backend.integrations.notifications.factory import get_notifier
 from backend.integrations.tiktok_shop.factory import get_tiktok_shop_adapter
+from backend.orchestration.engine import WorkflowEngine
 from backend.services.metrics.aggregator import aggregate_shop_day
+from backend.services.model_router.factory import get_model_router
+from backend.services.reports.service import ReportService
 from backend.services.sync.service import SyncService
+from backend.tools.catalog import get_tool_registry
+from backend.tools.gateway import ToolGateway
 from backend.workers.celery_app import celery_app
 from database.models.identity import Shop
 
@@ -83,3 +89,43 @@ async def _aggregate(tenant_id: int, shop_id: int, day: date) -> dict[str, Any]:
 @celery_app.task(name="selleros.aggregate_daily_metrics")  # type: ignore[untyped-decorator]
 def aggregate_daily_metrics_task(tenant_id: int, shop_id: int, day: str) -> dict[str, Any]:
     return _run(_aggregate(tenant_id, shop_id, date.fromisoformat(day)))
+
+
+async def _generate_daily_report(
+    tenant_id: int, market: str, day: date | None, notify: bool
+) -> dict[str, Any]:
+    target_day = day or date.today()
+    async with get_session_factory()() as session:
+        service = ReportService(session, notifier=get_notifier() if notify else None)
+        shop = await service.get_shop(tenant_id, market=market)
+        engine = WorkflowEngine(
+            session=session,
+            router=get_model_router(),
+            gateway=ToolGateway(get_tool_registry()),
+            judge_enabled=False,
+        )
+        report = await service.generate_daily(
+            tenant_id=tenant_id, shop=shop, day=target_day, engine=engine
+        )
+        delivery = await service.notify(report) if notify else None
+        await session.commit()
+        result = {
+            "report_id": report.id,
+            "market": report.market,
+            "report_date": report.report_date.isoformat(),
+            "workflow_id": report.workflow_id,
+            "notification": delivery.status if delivery else "skipped",
+        }
+    await dispose_engine()
+    return result
+
+
+@celery_app.task(name="selleros.generate_daily_report")  # type: ignore[untyped-decorator]
+def generate_daily_report_task(
+    tenant_id: int, market: str, day: str | None = None, notify: bool = True
+) -> dict[str, Any]:
+    return _run(
+        _generate_daily_report(
+            tenant_id, market, date.fromisoformat(day) if day else None, notify
+        )
+    )

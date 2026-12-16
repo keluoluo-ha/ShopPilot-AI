@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-import yaml  # type: ignore[import-untyped]
+import yaml
 from tenacity import (
     AsyncRetrying,
     retry_if_exception_type,

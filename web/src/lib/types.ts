@@ -107,3 +107,32 @@ export interface MetricDefinition {
   view: string;
   expression: string;
 }
+
+export interface ReportSection {
+  key: string;
+  title: string;
+  data_source?: string;
+  rows?: { label: string; value: unknown }[];
+  alerts?: { type: string; message: string; severity: string }[];
+  summary?: string;
+  findings?: { claim: string; evidence_refs: string[] }[];
+  recommendations?: { action: string; rationale: string }[];
+}
+
+export interface InsightReport {
+  id: number;
+  report_type: string;
+  report_date: string;
+  shop_id: number;
+  market: string;
+  currency: string;
+  status: string;
+  title: string;
+  summary: string;
+  sections: ReportSection[];
+  metrics: Record<string, unknown>;
+  evaluation: Record<string, unknown> | null;
+  workflow_id: string | null;
+  data_source: string;
+  generated_at: string | null;
+}

@@ -26,6 +26,7 @@ from database.models.integration import (
     WebhookEvent,
 )
 from database.models.metrics import DailyProductMetrics, DailyShopMetrics
+from database.models.reports import InsightReport, NotificationDelivery
 from database.models.workflow import (
     AgentRunRecord,
     EvaluationRecord,
@@ -56,6 +57,8 @@ __all__ = [
     "OutboxEvent",
     "DailyShopMetrics",
     "DailyProductMetrics",
+    "InsightReport",
+    "NotificationDelivery",
     "WorkflowRun",
     "WorkflowEvent",
     "AgentRunRecord",

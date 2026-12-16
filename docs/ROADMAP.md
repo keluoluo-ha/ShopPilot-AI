@@ -157,10 +157,18 @@ Next.js 界面：Overview、Product Analytics、AI Business Analyst、Agent Work
 | 1E-6 | 测试：报告章节、unavailable 指标、通知 Mock |
 
 ### 验收标准
-- [ ] Mock 模式下定时任务生成完整日报。
-- [ ] `unavailable` 指标显式标注，绝不编造。
-- [ ] 飞书 Mock 记录投递；配置凭证后可真实推送。
-- [ ] 日报出现在 Daily Reports 页面。
+- [x] Mock 模式下定时任务生成完整日报。
+- [x] `unavailable` 指标显式标注，绝不编造。
+- [x] 飞书 Mock 记录投递；配置凭证后可真实推送。
+- [x] 日报出现在 Daily Reports 页面。
+
+### 1E 实现状态（2026-12-16）
+- **已完成：** `config/reports.yaml` 声明式调度与阈值；Celery Beat 按租户/市场从本地时间换算 UTC 定时触发 `selleros.generate_daily_report`；日报 Workflow 复用多 Agent Supervisor 生成叙述章节；KPI 与预警由规则引擎从 `daily_shop_metrics` 计算。
+- **持久化：** `insight_reports` / `notification_deliveries` 表 + Alembic 迁移；报告含 `unavailable` 标记、证据章节、评估结果与 Workflow 关联。
+- **通知：** 飞书文本/卡片适配器，未配置凭证时走 Mock 并记录 payload；`POST /reports/{id}/notify` 可手动重发。
+- **API：** `GET /reports`、`GET /reports/{id}`、`POST /reports/generate`、`POST /reports/{id}/notify`。
+- **前端：** Daily Reports 页面改为读取真实报告，展示 KPI、unavailable、预警、Agent 分析章节及手动通知按钮。
+- **验证：** 后端 `113 passed`，ruff / mypy strict 通过；前端 `npm run lint` / `npm run build` 通过。
 
 ---
 

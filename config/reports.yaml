@@ -1,0 +1,27 @@
+# Daily report schedules and alert thresholds (declarative, reviewed).
+#
+# One entry per market: the report service resolves the tenant's shop for the
+# market at run time, so demo/real shop ids never have to be hard-coded here.
+#
+# times are in the shop's local timezone; Celery Beat runs in UTC and converts.
+
+default_timezone: Asia/Bangkok
+
+schedules:
+  - tenant_id: 1
+    market: TH
+    hour: 8
+    minute: 0
+  - tenant_id: 1
+    market: VN
+    hour: 8
+    minute: 30
+
+alerts:
+  # Flag a day when GMV falls by more than this percentage versus the
+  # previous 7-day average (a day with no baseline is never flagged).
+  gmv_drop_pct: 30
+  # Return rate above this share of paid orders is flagged.
+  return_rate_pct: 10
+  # Low-stock SKUs flagged per day.
+  low_stock_threshold: 5
