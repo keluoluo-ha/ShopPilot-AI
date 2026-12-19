@@ -84,6 +84,8 @@ class WorkflowEngine:
     ) -> Callable[[str, dict[str, Any]], Awaitable[None]]:
         async def sink(event: str, data: dict[str, Any]) -> None:
             await self._workflows.append_event(tenant_id, workflow_id, event, data)
+            # Commit per event so the SSE stream sees progress while the run is live.
+            await self._session.commit()
 
         return sink
 
@@ -143,6 +145,49 @@ class WorkflowEngine:
             user_id=user_id,
             workflow_id=workflow_id,
         )
+        return await self._execute(
+            tenant_id=tenant_id,
+            shop_id=shop_id,
+            user_query=user_query,
+            market=market,
+            currency=currency,
+            user_id=user_id,
+            workflow_id=workflow_id,
+        )
+
+    async def run_existing(
+        self,
+        *,
+        tenant_id: int,
+        workflow_id: str,
+        shop_id: int,
+        user_query: str,
+        market: str = "",
+        currency: str = "",
+        user_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Execute a workflow whose run record was already created by `start`."""
+        return await self._execute(
+            tenant_id=tenant_id,
+            shop_id=shop_id,
+            user_query=user_query,
+            market=market,
+            currency=currency,
+            user_id=user_id,
+            workflow_id=workflow_id,
+        )
+
+    async def _execute(
+        self,
+        *,
+        tenant_id: int,
+        workflow_id: str,
+        shop_id: int,
+        user_query: str,
+        market: str,
+        currency: str,
+        user_id: int | None,
+    ) -> dict[str, Any]:
         runtime = GraphRuntime(
             router=self._router,
             gateway=self._gateway,

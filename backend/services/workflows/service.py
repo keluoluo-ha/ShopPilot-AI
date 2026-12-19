@@ -134,6 +134,20 @@ class WorkflowService:
         await self._session.flush()
         return event
 
+    async def get_run_status(self, tenant_id: int, workflow_id: str) -> str:
+        """Read the status column directly so polling never sees a stale ORM instance."""
+        status = (
+            await self._session.execute(
+                select(WorkflowRun.status).where(
+                    WorkflowRun.tenant_id == tenant_id,
+                    WorkflowRun.workflow_id == workflow_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if status is None:
+            raise NotFoundError(f"Workflow {workflow_id} not found")
+        return str(status)
+
     async def list_events(self, tenant_id: int, workflow_id: str) -> list[WorkflowEvent]:
         return list(
             (
@@ -142,6 +156,25 @@ class WorkflowService:
                     .where(
                         WorkflowEvent.tenant_id == tenant_id,
                         WorkflowEvent.workflow_id == workflow_id,
+                    )
+                    .order_by(WorkflowEvent.sequence)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    async def list_events_after(
+        self, tenant_id: int, workflow_id: str, after: int
+    ) -> list[WorkflowEvent]:
+        return list(
+            (
+                await self._session.execute(
+                    select(WorkflowEvent)
+                    .where(
+                        WorkflowEvent.tenant_id == tenant_id,
+                        WorkflowEvent.workflow_id == workflow_id,
+                        WorkflowEvent.sequence > after,
                     )
                     .order_by(WorkflowEvent.sequence)
                 )
