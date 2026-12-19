@@ -2,6 +2,10 @@
 
 SellerOS 是一个面向 TikTok Shop 东南亚跨境卖家的多 Agent 商业智能操作系统。仓库根目录是 Python 后端（`apps/api`、`backend`、`database`），前端位于 `web/`。
 
+## 系统架构
+
+![SellerOS 项目架构图](docs/assets/selleros-architecture.png)
+
 ## Phase 1 状态
 
 | 阶段 | 内容 | 状态 |
