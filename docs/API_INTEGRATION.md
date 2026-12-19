@@ -19,10 +19,7 @@
 | 供应商 | 用途 | 阶段 | 优先级 | 接入状态 |
 |---|---|---|---|---|
 | TikTok Shop Partner API | 店铺/商品/订单/库存数据 | 1B | P0 | 需要开发者应用 + OAuth；先做 Mock |
-| 阿里云百炼 Qwen | 大模型 | 1A | P0 | OpenAI 兼容端点 |
 | DeepSeek | 大模型 | 1A | P0 | OpenAI 兼容端点 |
-| 智谱 GLM | 大模型 | 1A | P0 | OpenAI 兼容端点 |
-| 火山引擎豆包 | 大模型（可选） | 1A | P0 可选 | OpenAI 兼容端点 |
 | 博查 AI Search | 联网研究 | 1C | P1 | 需要 API Key；无 Key 时用 Mock |
 | 飞书开放平台 | 日报推送 | 1E | P1 | 需要应用凭证；无凭证时用 Mock |
 | Kalodata | 市场数据 | 后期 | P2 | 商业 API 未确认 |
@@ -96,15 +93,12 @@ class TikTokShopAdapter(ABC):
 ### 4.2 供应商（OpenAI 兼容基类）
 | 供应商 | Base URL 环境变量 | 需要核实 |
 |---|---|---|
-| Qwen | `QWEN_BASE_URL` | JSON Schema、工具调用、流式 |
 | DeepSeek | `DEEPSEEK_BASE_URL` | reasoner 模型的工具调用限制 |
-| GLM | `GLM_BASE_URL` | JSON 模式细节 |
-| 豆包 | `DOUBAO_BASE_URL` | 模型 ID 命名 |
 
 每个模型的能力标志写在 `config/models.yaml`：
 ```yaml
 models:
-  qwen/qwen-max: {supports_tools: true, supports_json_schema: true, context_window: 32768, price_in: 0, price_out: 0}
+  deepseek/deepseek-chat: {supports_tools: true, supports_json_schema: false, context_window: 65536, price_in: 0, price_out: 0}
 ```
 （价格字段填入已核实的供应商定价，绝不硬编码在代码里。）
 
@@ -169,14 +163,8 @@ class MockNotificationProvider(NotificationProvider): ...  # 只打日志
 
 ```dotenv
 # LLM
-QWEN_API_KEY=
-QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 DEEPSEEK_API_KEY=
 DEEPSEEK_BASE_URL=https://api.deepseek.com
-GLM_API_KEY=
-GLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
-DOUBAO_API_KEY=
-DOUBAO_BASE_URL=
 
 # TikTok Shop
 TIKTOK_SHOP_PROVIDER=mock

@@ -94,7 +94,7 @@ Supervisor 规划动态 DAG，并行执行 Agent，Evaluator 检查，必要时 
 ### 本期范围（Phase 1）
 
 - Monorepo 骨架、FastAPI 后端、MySQL + PostgreSQL/pgvector + Redis。
-- ModelRouter（Qwen / DeepSeek / GLM / 豆包，统一接口）。
+- ModelRouter（DeepSeek，统一接口）。
 - Mock TikTok Shop 适配器（明确标注 Demo 数据）；真实适配器接口 + OAuth 流程设计。
 - Semantic Layer 与受约束的自然语言问数。
 - Supervisor + Analytics + Product + Research + Operations，动态 DAG、并行执行、共享状态、评估器、重规划、断点续跑。

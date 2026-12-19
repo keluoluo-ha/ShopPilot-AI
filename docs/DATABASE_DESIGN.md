@@ -236,7 +236,7 @@ prompt_templates
 
 ```text
 api_integrations
-  id, tenant_id, provider ('tiktok_shop','qwen','deepseek','bocha','feishu'),
+  id, tenant_id, provider ('tiktok_shop','deepseek','bocha','feishu'),
   status, config_enc JSONB, last_verified_at, created_at, updated_at
 
 webhook_events

@@ -11,11 +11,9 @@ from backend.services.model_router.providers.base import (
 )
 from backend.services.model_router.providers.deepseek import DeepSeekProvider
 from backend.services.model_router.providers.fake import FakeProvider
-from backend.services.model_router.providers.glm import GlmProvider
 from backend.services.model_router.providers.openai_compatible import (
     OpenAICompatibleProvider,
 )
-from backend.services.model_router.providers.qwen import QwenProvider
 
 __all__ = [
     "BaseProvider",
@@ -26,8 +24,6 @@ __all__ = [
     "ToolSpec",
     "Usage",
     "OpenAICompatibleProvider",
-    "QwenProvider",
     "DeepSeekProvider",
-    "GlmProvider",
     "FakeProvider",
 ]

@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     model_config_path: Path = Path("config/models.yaml")
     metrics_config_dir: Path = Path("config/metrics")
     llm_default_alias: str = "fast"
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_api_key: str = ""
 
     tiktok_shop_provider: str = "mock"
     tiktok_shop_demo_now: str = "2026-12-01T00:00:00+08:00"

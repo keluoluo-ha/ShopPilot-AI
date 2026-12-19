@@ -1,4 +1,4 @@
-"""OpenAI-compatible provider base (Qwen, DeepSeek, GLM, Doubao)."""
+"""OpenAI-compatible provider base (DeepSeek)."""
 
 from __future__ import annotations
 

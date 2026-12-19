@@ -88,7 +88,7 @@
 
 ### 3.6 backend/integrations
 - `tiktok_shop`：ABC + Mock + Real（OAuth、签名请求）+ 市场配置。
-- `llm`：供应商适配器（Qwen、DeepSeek、GLM、豆包），基于 OpenAI 兼容基类。
+- `llm`：供应商适配器（DeepSeek），基于 OpenAI 兼容基类。
 - `search`：博查适配器 + Mock。
 - `feishu`：消息适配器 + Mock。
 - `storage`：开发环境本地文件系统，后续接 OSS。
@@ -194,7 +194,7 @@ POST /api/v1/workflows
 | MySQL vs LangGraph Checkpoint | ~~异步 Checkpointer 需面向 MySQL~~ | **已解决**：统一 PostgreSQL 后使用 LangGraph 官方 Postgres Checkpointer |
 | 双数据库 | ~~两个引擎、两套迁移~~ | **已解决**：单一 PostgreSQL，单一 Alembic 环境 |
 | TikTok Shop Partner API | Sandbox/市场权限是否开放未知 | Mock 适配器；只记录已验证的权限 |
-| Qwen/DeepSeek 工具调用与结构化输出 | 能力各不相同 | Registry 中声明能力标志；按功能做契约测试；不支持时退回 JSON 模式 + 校验 |
+| DeepSeek 工具调用与结构化输出 | 能力因模型而异 | Registry 中声明能力标志；按功能做契约测试；不支持时退回 JSON 模式 + 校验 |
 | Windows 上的 Celery | 本地 Worker 不好用 | 只在 Docker（Linux）容器里跑 Celery |
 | Next.js + FastAPI CORS/SSE | 需要代理配置 | Compose 中加 Nginx；开发环境配置 CORS 白名单 |
 | 币种精度 | VND 无小数位，THB 两位小数 | 币种元数据表（`minor_units`）；处处用 Decimal |

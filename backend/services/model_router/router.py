@@ -16,6 +16,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from backend.core.config import get_settings
 from backend.services.model_router.pricing import estimate_cost
 from backend.services.model_router.providers.base import (
     BaseProvider,
@@ -29,8 +30,6 @@ from backend.services.model_router.providers.base import (
     ToolSpec,
 )
 from backend.services.model_router.providers.deepseek import DeepSeekProvider
-from backend.services.model_router.providers.glm import GlmProvider
-from backend.services.model_router.providers.qwen import QwenProvider
 from backend.services.model_router.registry import ModelConfig, ModelSpec
 
 logger = structlog.get_logger(__name__)
@@ -72,8 +71,16 @@ class ModelRouter:
     # ------------------------------------------------------------- providers
     def _default_factory(self, key: str, spec: ModelSpec) -> BaseProvider:
         provider_spec = self._config.providers[spec.provider]
-        base_url = os.environ.get(provider_spec.base_url_env, "")
-        api_key = os.environ.get(provider_spec.api_key_env, "")
+        # Read credentials from Settings (.env aware); fall back to the process env.
+        settings = get_settings()
+        base_url = (
+            getattr(settings, provider_spec.base_url_env.lower(), "")
+            or os.environ.get(provider_spec.base_url_env, "")
+        )
+        api_key = (
+            getattr(settings, provider_spec.api_key_env.lower(), "")
+            or os.environ.get(provider_spec.api_key_env, "")
+        )
         common: dict[str, Any] = {
             "model_name": spec.model,
             "base_url": base_url,
@@ -81,12 +88,8 @@ class ModelRouter:
             "price_per_1m_input": Decimal(str(spec.price_per_1m_input)),
             "price_per_1m_output": Decimal(str(spec.price_per_1m_output)),
         }
-        if spec.provider == "qwen":
-            return QwenProvider(**common)
         if spec.provider == "deepseek":
             return DeepSeekProvider(**common)
-        if spec.provider == "glm":
-            return GlmProvider(**common)
         raise ProviderError(f"No adapter for provider '{spec.provider}'")
 
     def _provider_for(self, key: str) -> BaseProvider:
