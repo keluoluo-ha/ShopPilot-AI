@@ -182,6 +182,112 @@ Next.js 界面：Overview、Product Analytics、AI Business Analyst、Agent Work
 
 ---
 
+## Phase 3A：内容三 Agent 与 Mock 工具链（2026-12-19）
+
+### 目标
+
+保持 Mock-first，建立从商品事实到脚本、分镜、达人角度和广告素材的可演示内容生产链路，不接真实视频 API。
+
+### 实现内容
+
+- 新增 `content`、`influencer`、`ads` 三个 Agent，并接入现有 Supervisor / DAG / AgentRunner。
+- Planner prompt 和启发式路由支持“脚本 / 视频 / 分镜 / 爆款 / 达人 / 广告素材”等内容类请求。
+- 新增 6 个受 Tool Gateway 权限控制的工具：
+    - `get_product_content_inputs`
+    - `analyze_viral_pattern`
+    - `generate_script`
+    - `generate_storyboard`
+    - `suggest_influencer_angle`
+    - `generate_ad_creative`
+- 所有生成类工具均为确定性 Mock，不虚构商品销量、价格、达人数或 ROAS。
+- Benchmark 新增 `content_generation` 分类，覆盖单 Agent 与三 Agent 协作场景。
+
+### 验收结果
+
+- [x] 新增 3 条 Phase 3A 单元测试，验证路由、工具执行和权限拒绝。
+- [x] Benchmark 58/58 通过，其中内容生成 4/4 通过。
+- [x] `ruff check .`、`mypy backend apps database` 通过。
+- [x] 完整回归通过。
+
+### 当前边界
+
+- 没有 Seedance / 视频供应商 API 调用；视频状态机与 `/content` 页面已在 Phase 3B 完成。
+- 达人建议只给类型和角度，不含具体达人身份或历史表现。
+- 内容产物复用 Workflow report sections 展示，独立内容产物在 Phase 3B 中通过 Redis 任务状态提供。
+
+---
+
+## Phase 3B：Mock 视频任务与 Growth Studio（2026-12-19）
+
+### 目标
+
+把 Phase 3A 生成的脚本和分镜接到异步 Mock 视频工作流，并在独立页面演示任务状态流转。
+
+### 实现内容
+
+- 新增 `backend/integrations/video/`：定义 `VideoProvider`，实现确定性 `MockVideoProvider`。
+- 新增 `backend/services/content/jobs.py`：Redis 支撑的任务状态机、事件时间线和状态流。
+- 新增 API：
+    - `POST /api/v1/content/jobs`
+    - `GET /api/v1/content/jobs`
+    - `GET /api/v1/content/jobs/{job_id}`
+    - `GET /api/v1/content/jobs/{job_id}/events`
+- 新增前端 `/content`（Growth Studio）页面，支持提交脚本与分镜、查看 `queued → rendering → completed` 事件流和最近任务列表。
+- 前端导航加入 Growth Studio。
+
+### 验收结果
+
+- [x] 新增内容任务状态机单元测试。
+- [x] Content API 与前端代码通过静态检查。
+- [x] 视频生成全程 Mock，不调用外部付费 API。
+- [x] `ruff check .`、`mypy backend apps database` 通过。
+
+---
+
+## Phase 3C：复用内容工作流并接入 Seedance（2026-12-19）
+
+### 使用流程
+
+1. 继续用 `POST /api/v1/workflows` 提交脚本、爆款结构拆解、达人合作角度或广告创意问题。进度、快照、运行记录沿用 `/workflows/{id}/events`、`/snapshot`、`/trace`。创意工具仍使用模拟模板。提问不会触发视频计费。
+2. 将确认过的脚本和分镜粘贴到 Growth Studio（`/content`），检查当前供应商和时长。真实模式会将脚本和分镜作为文本发送至火山方舟，提交前页面会提示可能计费。
+3. 页面通过 `GET /api/v1/content/provider` 获取实际供应商及单段时长上限。通过 `POST /api/v1/content/jobs` 创建任务，用 `GET /api/v1/content/jobs/{job_id}/events` 订阅和回放状态，用 `GET /api/v1/content/jobs/{job_id}` 获取结果。历史列表沿用 `GET /api/v1/content/jobs`。这些接口使用现有的 `X-Tenant-ID` 请求头。
+
+### 本地配置
+
+默认 `VIDEO_PROVIDER=mock`，产物为演示地址，不生成文件。使用真实服务时，在后端本机 `.env` 设置以下三项并重启 API。密钥仅放在后端，不提交到版本库。
+
+```dotenv
+VIDEO_PROVIDER=seedance
+SEEDANCE_API_KEY=替换为火山方舟北京区密钥
+SEEDANCE_MODEL=替换为已开通的文生视频模型ID
+```
+
+地址和路径默认使用方舟北京区。若旧配置里有空的 `SEEDANCE_BASE_URL`、`SEEDANCE_CREATE_PATH` 或 `SEEDANCE_QUERY_PATH`，删除这些空行或按 `.env.example` 填写。缺配置时回退 Mock，错误的目标地址会被拒绝。启用真实服务前请确认页面显示 Seedance。当前租户头仅适用于可信演示环境，请勿将付费接口直接暴露在公网。
+
+创建任务时可指定时长，省略时默认取 30 秒和当前服务上限中的较小值。以下请求在真实模式下会提交付费任务。
+
+```json
+{
+  "expected_provider": "seedance",
+  "script": "晨光下，一个透明玻璃杯缓缓转动，展示杯身纹理。",
+  "storyboard": [{"scene": 1, "visual": "先全景，再推近到杯沿"}],
+  "duration_seconds": 5
+}
+```
+
+`expected_provider` 可选，用于防止页面展示的模式与提交时不一致。建议直接调用接口时也带上。当前采用竖屏 9:16 单段文生视频。项目支持 5 至 15 秒，识别到 doubao-seedance-2-5- 或 doubao-seedance-2-6- 系列模型 ID 时上限为 30 秒。超出范围会在提交前拒绝。30 秒脚本可独立生成，无需渲染。
+
+### 查询和获取视频
+
+- 服务只提交一次创建请求，保存方舟任务号 `provider_task_id`。查询遇到网络错误、429 或 5xx 时继续轮询。默认间隔 5 秒、最长等待 1800 秒，可用 `SEEDANCE_POLL_SECONDS` 和 `SEEDANCE_TIMEOUT_SECONDS` 调整。
+- 任务从 queued 进入 rendering。方舟返回 succeeded 且存在有效 HTTPS 视频地址后才标为 completed。页面可通过 `artifact_url` 打开并下载 MP4，链接有效期 24 小时。服务不长期托管文件。failed、expired 映射为 failed，cancelled 保留取消状态。
+- Redis 保存任务及事件 24 小时。轮询在 API 进程内执行，进程重启会中断轮询。超时或中断不代表方舟已取消，请到方舟控制台按任务号核对，避免重复付费。
+- 离线验收运行 `python -m pytest tests/unit/test_video_provider_factory.py tests/unit/test_content_jobs.py tests/unit/test_phase3a_content.py -q`。真实付费验收需配置已开通的模型与密钥，提交短视频并核对实际播放。
+
+官方参考：[创建视频任务](https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh)、[查询任务及下载链接](https://docs.volcengine.com/docs/ark/get-video-generation-task-api?lang=zh)、[视频生成教程](https://docs.volcengine.com/docs/ark/video-generation-tutorial?lang=zh)。
+
+---
+
 ## 里程碑
 
 | 里程碑 | 定义 | 演示 |
