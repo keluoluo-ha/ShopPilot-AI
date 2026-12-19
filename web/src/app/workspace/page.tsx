@@ -16,58 +16,26 @@ import {
   Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-import { api } from "@/lib/api";
-import type { TraceEvent, WorkflowTrace } from "@/lib/types";
+import type { WorkflowTrace } from "@/lib/types";
+import { useWorkflowStore } from "@/lib/workflow-store";
 
-// Agent Workspace: start a workflow, watch its SSE timeline live, then inspect
+// Agent Workspace: open a workflow, watch its SSE timeline live, then inspect
 // the persisted trace (plan, agent runs, tool calls, evaluations, report).
 export default function WorkspacePage() {
-  const [workflowId, setWorkflowId] = useState("");
+  const { workspace, openWorkflow, refreshWorkspace } = useWorkflowStore();
   const [inputId, setInputId] = useState("");
-  const [live, setLive] = useState<TraceEvent[]>([]);
-  const [trace, setTrace] = useState<WorkflowTrace | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
 
-  const loadTrace = useCallback(async (id: string) => {
-    try {
-      setTrace(await api.getTrace(id));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "无法加载 Trace");
-    }
-  }, []);
+  const live = workspace?.live ?? [];
+  const trace = workspace?.trace ?? null;
+  const error = workspace?.error ?? null;
+  const workflowId = workspace?.workflowId ?? "";
 
-  const open = useCallback(
-    async (id: string) => {
-      if (!id.trim()) return;
-      abortRef.current?.abort();
-      setWorkflowId(id.trim());
-      setLive([]);
-      setTrace(null);
-      setError(null);
-      await loadTrace(id.trim());
-      const controller = new AbortController();
-      abortRef.current = controller;
-      try {
-        await api.streamEvents(
-          id.trim(),
-          (event) => setLive((prev) => [...prev, event]),
-          controller.signal,
-        );
-      } catch (e) {
-        if (!controller.signal.aborted) {
-          setError(e instanceof Error ? e.message : "事件流中断");
-        }
-      }
-    },
-    [loadTrace],
-  );
-
-  useEffect(() => () => abortRef.current?.abort(), []);
-
-  const dagTasks = (trace?.execution_plan?.tasks as { task_key: string; agent: string; dependencies: string[] }[] | undefined) ?? [];
+  const dagTasks =
+    (trace?.execution_plan?.tasks as
+      | { task_key: string; agent: string; dependencies: string[] }[]
+      | undefined) ?? [];
   const currentStep = (() => {
     const types = live.map((e) => e.event);
     if (trace?.status === "completed") return 5;
@@ -83,9 +51,19 @@ export default function WorkspacePage() {
     { title: "任务", dataIndex: "task_key" },
     { title: "Agent", dataIndex: "agent", render: (v: string) => <Tag color="blue">{v}</Tag> },
     { title: "工具", dataIndex: "tool" },
-    { title: "状态", dataIndex: "status", render: (v: string) => <Tag color={v === "ok" ? "green" : "red"}>{v}</Tag> },
+    {
+      title: "状态",
+      dataIndex: "status",
+      render: (v: string) => <Tag color={v === "ok" ? "green" : "red"}>{v}</Tag>,
+    },
     { title: "耗时(ms)", dataIndex: "latency_ms" },
-    { title: "参数", dataIndex: "arguments", render: (v: Record<string, unknown>) => <Typography.Text code>{JSON.stringify(v)}</Typography.Text> },
+    {
+      title: "参数",
+      dataIndex: "arguments",
+      render: (v: Record<string, unknown>) => (
+        <Typography.Text code>{JSON.stringify(v)}</Typography.Text>
+      ),
+    },
   ];
 
   return (
@@ -99,12 +77,12 @@ export default function WorkspacePage() {
             placeholder="输入 workflow_id（如 wf_...）"
             value={inputId}
             onChange={(e) => setInputId(e.target.value)}
-            onPressEnter={() => open(inputId)}
+            onPressEnter={() => void openWorkflow(inputId)}
           />
-          <Button type="primary" onClick={() => open(inputId)}>
+          <Button type="primary" onClick={() => void openWorkflow(inputId)}>
             打开
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={() => workflowId && loadTrace(workflowId)}>
+          <Button icon={<ReloadOutlined />} onClick={() => void refreshWorkspace()}>
             刷新
           </Button>
         </Space.Compact>
@@ -190,8 +168,13 @@ export default function WorkspacePage() {
               <Typography.Text type="secondary">暂无评估记录。</Typography.Text>
             ) : (
               trace?.evaluations.map((ev) => (
-                <Card key={ev.attempt} type="inner" size="small" style={{ marginBottom: 8 }}
-                  title={`第 ${ev.attempt + 1} 次评估`}>
+                <Card
+                  key={ev.attempt}
+                  type="inner"
+                  size="small"
+                  style={{ marginBottom: 8 }}
+                  title={`第 ${ev.attempt + 1} 次评估`}
+                >
                   <Space wrap>
                     <Tag color={ev.task_completed ? "green" : "red"}>
                       完成：{String(ev.task_completed)}
@@ -220,9 +203,21 @@ export default function WorkspacePage() {
                   {trace.final_report.status}
                 </Tag>
                 {trace.final_report.sections.map((s) => (
-                  <Card key={s.task_key} type="inner" size="small" style={{ marginTop: 8 }}
-                    title={<Space><Tag>{s.agent}</Tag>{s.task_key}</Space>}>
-                    <Typography.Paragraph style={{ marginBottom: 0 }}>{s.summary}</Typography.Paragraph>
+                  <Card
+                    key={s.task_key}
+                    type="inner"
+                    size="small"
+                    style={{ marginTop: 8 }}
+                    title={
+                      <Space>
+                        <Tag>{s.agent}</Tag>
+                        {s.task_key}
+                      </Space>
+                    }
+                  >
+                    <Typography.Paragraph style={{ marginBottom: 0 }}>
+                      {s.summary}
+                    </Typography.Paragraph>
                     {Object.entries(s.metrics).length > 0 && (
                       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         指标：{JSON.stringify(s.metrics)}

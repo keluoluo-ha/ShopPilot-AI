@@ -3,9 +3,12 @@
 
 import type {
   ApiResponse,
+  ContentJob,
+  ContentJobEvent,
   InsightReport,
   MetricsQueryResult,
   TraceEvent,
+  WorkflowSnapshot,
   WorkflowStartResult,
   WorkflowTrace,
 } from "./types";
@@ -36,7 +39,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     let message = `${response.status} ${response.statusText}`;
     try {
       const body = await response.json();
-      message = body?.error?.message ?? body?.detail ?? message;
+      message = body?.error?.message ?? body?.message ?? body?.detail ?? message;
     } catch {
       // non-JSON error body
     }
@@ -78,6 +81,57 @@ export const api = {
 
   listReports: () => request<InsightReport[]>("/reports"),
 
+  contentProvider: () => request<{ provider: string; max_duration: number }>("/content/provider"),
+  listContentJobs: () => request<ContentJob[]>("/content/jobs"),
+
+  createContentJob: (payload: {
+    expected_provider?: string;
+    script: string;
+    storyboard: Record<string, unknown>[];
+    duration_seconds: number;
+    product_id?: number | null;
+    market: string;
+    currency: string;
+  }) =>
+    request<ContentJob>("/content/jobs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getContentJob: (jobId: string) => request<ContentJob>(`/content/jobs/${jobId}`),
+
+  streamContentEvents: async (
+    jobId: string,
+    onEvent: (event: ContentJobEvent) => void,
+    signal?: AbortSignal,
+  ): Promise<void> => {
+    const response = await fetch(`${API_BASE}/content/jobs/${jobId}/events`, {
+      headers: { "X-Tenant-ID": String(DEMO_TENANT) },
+      signal,
+    });
+    if (!response.ok || !response.body) {
+      throw new ApiError(`content stream failed: ${response.status}`, response.status);
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const chunks = buffer.split("\n\n");
+      buffer = chunks.pop() ?? "";
+      for (const chunk of chunks) {
+        if (chunk.includes("event: stream_end")) {
+          await reader.cancel();
+          return;
+        }
+        const dataLine = chunk.split("\n").find((line) => line.startsWith("data: "));
+        if (dataLine) onEvent(JSON.parse(dataLine.slice(6)) as ContentJobEvent);
+      }
+    }
+  },
+
   notifyReport: (reportId: number, messageType: "text" | "card") =>
     request<{ delivery_id: number; status: string; provider_mode: string }>(
       `/reports/${reportId}/notify?message_type=${messageType}`,
@@ -85,6 +139,9 @@ export const api = {
     ),
 
   getTrace: (workflowId: string) => request<WorkflowTrace>(`/workflows/${workflowId}/trace`),
+
+  getSnapshot: (workflowId: string) =>
+    request<WorkflowSnapshot>(`/workflows/${workflowId}/snapshot`),
 
   getWorkflow: (workflowId: string) =>
     request<Record<string, unknown>>(`/workflows/${workflowId}`),
@@ -95,6 +152,7 @@ export const api = {
     }),
 
   // SSE over fetch: EventSource cannot send headers, so we parse the stream.
+  // Resolves when the server sends `stream_end` (the workflow reached a terminal state).
   streamEvents: async (
     workflowId: string,
     onEvent: (event: TraceEvent) => void,
@@ -117,8 +175,14 @@ export const api = {
       const chunks = buffer.split("\n\n");
       buffer = chunks.pop() ?? "";
       for (const chunk of chunks) {
+        const eventLine = chunk.split("\n").find((l) => l.startsWith("event: "));
         const dataLine = chunk.split("\n").find((l) => l.startsWith("data: "));
-        if (dataLine) onEvent(JSON.parse(dataLine.slice(6)) as TraceEvent);
+        if (!dataLine) continue;
+        if (eventLine?.slice(7) === "stream_end") {
+          await reader.cancel();
+          return;
+        }
+        onEvent(JSON.parse(dataLine.slice(6)) as TraceEvent);
       }
     }
   },

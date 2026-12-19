@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChartOutlined, DashboardOutlined, MessageOutlined, RobotOutlined, FileTextOutlined } from "@ant-design/icons";
+import { BarChartOutlined, DashboardOutlined, FileTextOutlined, MessageOutlined, PlayCircleOutlined, RobotOutlined } from "@ant-design/icons";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { App as AntdApp, ConfigProvider, Layout, Menu, theme } from "antd";
 import type { MenuProps } from "antd";
@@ -13,6 +13,7 @@ const items: MenuProps["items"] = [
   { key: "/products", icon: <BarChartOutlined />, label: <Link href="/products">Product Analytics</Link> },
   { key: "/analyst", icon: <MessageOutlined />, label: <Link href="/analyst">AI Business Analyst</Link> },
   { key: "/workspace", icon: <RobotOutlined />, label: <Link href="/workspace">Agent Workspace</Link> },
+  { key: "/content", icon: <PlayCircleOutlined />, label: <Link href="/content">Growth Studio</Link> },
   { key: "/reports", icon: <FileTextOutlined />, label: <Link href="/reports">Daily Reports</Link> },
 ];
 
