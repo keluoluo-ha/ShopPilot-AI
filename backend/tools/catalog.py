@@ -18,6 +18,11 @@ ANALYTICS = {AgentName.ANALYTICS}
 PRODUCT = {AgentName.PRODUCT}
 RESEARCH = {AgentName.RESEARCH}
 OPERATIONS = {AgentName.OPERATIONS}
+CONTENT = {AgentName.CONTENT}
+INFLUENCER = {AgentName.INFLUENCER}
+ADS = {AgentName.ADS}
+CREATIVE = CONTENT | INFLUENCER | ADS
+CONTENT_PRODUCT = CONTENT | PRODUCT
 
 
 def build_default_registry() -> ToolRegistry:
@@ -246,6 +251,107 @@ def build_default_registry() -> ToolRegistry:
             agents=RESEARCH,
         ),
         handlers.get_competitor_info,
+    )
+    registry.register(
+        ToolSpec(
+            name="get_product_content_inputs",
+            description="Verified product facts for content scripts, creator angles and ads.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5}
+                },
+                "additionalProperties": False,
+            },
+            risk=RiskLevel.L0,
+            agents=CREATIVE | PRODUCT,
+        ),
+        handlers.get_product_content_inputs,
+    )
+    registry.register(
+        ToolSpec(
+            name="analyze_viral_pattern",
+            description="Mock viral short-video beat pattern for a target duration.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "duration_seconds": {
+                        "type": "integer",
+                        "enum": [15, 30, 60],
+                        "default": 30,
+                    }
+                },
+                "additionalProperties": False,
+            },
+            risk=RiskLevel.L0,
+            agents=CONTENT,
+        ),
+        handlers.analyze_viral_pattern,
+    )
+    registry.register(
+        ToolSpec(
+            name="generate_script",
+            description="Generate deterministic mock short-video scripts from product facts.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "product_id": {"type": "integer", "minimum": 1},
+                    "duration_seconds": {"type": "integer", "enum": [15, 30, 60], "default": 30},
+                    "focus": {"type": "string", "minLength": 1, "maxLength": 120},
+                },
+                "additionalProperties": False,
+            },
+            risk=RiskLevel.L1,
+            agents=CONTENT,
+        ),
+        handlers.generate_script,
+    )
+    registry.register(
+        ToolSpec(
+            name="generate_storyboard",
+            description="Generate a deterministic mock storyboard for a short video.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "duration_seconds": {"type": "integer", "enum": [15, 30, 60], "default": 30}
+                },
+                "additionalProperties": False,
+            },
+            risk=RiskLevel.L1,
+            agents=CONTENT,
+        ),
+        handlers.generate_storyboard,
+    )
+    registry.register(
+        ToolSpec(
+            name="suggest_influencer_angle",
+            description="Mock creator types and content angles; no creator performance claims.",
+            parameters={
+                "type": "object",
+                "properties": {"category": {"type": "string", "maxLength": 100}},
+                "additionalProperties": False,
+            },
+            risk=RiskLevel.L1,
+            agents=INFLUENCER,
+        ),
+        handlers.suggest_influencer_angle,
+    )
+    registry.register(
+        ToolSpec(
+            name="generate_ad_creative",
+            description="Generate mock ad creative and risk notes from product facts.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "product_id": {"type": "integer", "minimum": 1},
+                    "focus": {"type": "string", "minLength": 1, "maxLength": 120},
+                },
+                "additionalProperties": False,
+            },
+            risk=RiskLevel.L1,
+            agents=ADS,
+        ),
+        handlers.generate_ad_creative,
     )
     return registry
 

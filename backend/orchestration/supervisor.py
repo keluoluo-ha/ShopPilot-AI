@@ -397,6 +397,31 @@ def _heuristic_plan(query: str) -> PlanSchema:
         for w in ("order", "订单", "return", "退货", "inventory", "库存", "shipping", "物流")
     ):
         add("operations_check", "operations", "Check orders, returns and inventory issues.")
+    if any(
+        w in lowered
+        for w in (
+            "script",
+            "脚本",
+            "视频",
+            "video",
+            "storyboard",
+            "分镜",
+            "viral",
+            "爆款",
+            "content",
+            "内容",
+        )
+    ):
+        instruction = (
+            "Use analyze_viral_pattern to break down the example structure. Label it as mock."
+            if any(w in lowered for w in ("拆解", "视频结构", "viral pattern"))
+            else "Create a mock script and storyboard respecting the requested duration."
+        )
+        add("content_script", "content", f"{instruction} Request: {query[:1500]}")
+    if any(w in lowered for w in ("达人", "influencer", "creator", "合作")):
+        add("influencer_angles", "influencer", f"Suggest creator types and angles: {query[:1500]}")
+    if any(w in lowered for w in ("广告", "ads", "ad creative", "素材", "标题")):
+        add("ad_creative", "ads", f"Generate mock ad creative, hooks and risks: {query[:1500]}")
     if not tasks:
         add("shop_metrics", "analytics", "General shop performance overview.")
     return PlanSchema.model_validate({"reasoning": "heuristic fallback", "tasks": tasks})

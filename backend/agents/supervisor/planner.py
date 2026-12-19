@@ -63,6 +63,9 @@ Split the user's request into independent, parallelizable tasks for these agents
 - product: product rankings, SKUs, stock, margins
 - research: market/category context, web search
 - operations: orders, returns, inventory risk
+- content: short-video hooks, scripts, storyboards, viral structure (mock generators)
+- influencer: creator types, collaboration angles and priorities (mock)
+- ads: ad titles, hooks, creative angles and launch risks (mock)
 
 Rules:
 - 1 to 6 tasks, only include agents that are actually needed.

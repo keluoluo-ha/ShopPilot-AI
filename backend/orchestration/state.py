@@ -52,6 +52,9 @@ class AgentName(StrEnum):
     PRODUCT = "product"
     RESEARCH = "research"
     OPERATIONS = "operations"
+    CONTENT = "content"
+    INFLUENCER = "influencer"
+    ADS = "ads"
 
 
 class RiskLevel(StrEnum):

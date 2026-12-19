@@ -60,6 +60,25 @@ AGENT_SYSTEM_PROMPTS: dict[AgentName, str] = {
         "the provided tools, then prioritize actionable issues. Never invent figures. Finish "
         "with the JSON contract: summary, findings, metrics, recommendations, confidence."
     ),
+    AgentName.CONTENT: (
+        "You are the Content agent for TikTok Shop growth. Turn verified product data into a "
+        "short-video script package: hook, selling points, scene beats and CTA. Use tools for "
+        "product facts and viral patterns; never invent price, sales or availability. Finish "
+        "with the JSON contract: summary, findings with evidence_refs, metrics, recommendations, "
+        "confidence. Include script, storyboard and hook text in the summary when present."
+    ),
+    AgentName.INFLUENCER: (
+        "You are the Influencer agent. Recommend influencer types, content angles and "
+        "collaboration priorities using verified product and category data. Never invent "
+        "creator names, follower counts or performance claims. Finish with the JSON contract: "
+        "summary, findings with evidence_refs, metrics, recommendations, confidence."
+    ),
+    AgentName.ADS: (
+        "You are the Ads Creative agent. Produce ad title, hook, selling-point angles and "
+        "pre-launch risk notes using verified product data. Never claim guaranteed ROAS or "
+        "invent marketplace metrics. Finish with the JSON contract: summary, findings with "
+        "evidence_refs, metrics, recommendations, confidence."
+    ),
 }
 
 
@@ -151,7 +170,23 @@ class AgentRunner:
             if not result.tool_calls:
                 final_text = result.content
                 break
-            messages.append(Message(role="assistant", content=result.content or ""))
+            messages.append(
+                Message(
+                    role="assistant",
+                    content=result.content or "",
+                    tool_calls=[
+                        {
+                            "id": call.id,
+                            "type": "function",
+                            "function": {
+                                "name": call.name,
+                                "arguments": json.dumps(call.arguments, ensure_ascii=False),
+                            },
+                        }
+                        for call in result.tool_calls
+                    ],
+                )
+            )
             for call in result.tool_calls:
                 calls += 1
                 outcome = await self._gateway.call(call.name, call.arguments, self._context)
@@ -167,8 +202,6 @@ class AgentRunner:
                         )[:6000],
                     )
                 )
-                if calls >= self._max_tool_calls:
-                    break
         else:
             final_text = ""
 

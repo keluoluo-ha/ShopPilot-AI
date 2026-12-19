@@ -15,6 +15,9 @@ AGENT_MODEL_ALIASES: dict[AgentName, str] = {
     AgentName.PRODUCT: "fast",
     AgentName.RESEARCH: "fast",
     AgentName.OPERATIONS: "fast",
+    AgentName.CONTENT: "fast",
+    AgentName.INFLUENCER: "fast",
+    AgentName.ADS: "fast",
 }
 
 

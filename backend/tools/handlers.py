@@ -531,6 +531,145 @@ async def get_competitor_info(context: ToolContext, args: dict[str, Any]) -> dic
     }
 
 
+async def get_product_content_inputs(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
+    """Verified product facts used by content, influencer and ads agents."""
+    limit = min(int(args.get("limit", 5)), 20)
+    rows = (
+        await context.session.execute(
+            select(
+                Product.id,
+                Product.title,
+                Product.category_id,
+                Product.price_amount,
+                Product.currency,
+                func.coalesce(func.sum(DailyProductMetrics.gmv_amount), 0).label("gmv"),
+                func.coalesce(func.sum(DailyProductMetrics.unit_count), 0).label("units"),
+            )
+            .outerjoin(
+                DailyProductMetrics,
+                DailyProductMetrics.product_id == Product.id,
+            )
+            .where(Product.tenant_id == context.tenant_id, Product.shop_id == context.shop_id)
+            .group_by(
+                Product.id,
+                Product.title,
+                Product.category_id,
+                Product.price_amount,
+                Product.currency,
+            )
+            .order_by(func.coalesce(func.sum(DailyProductMetrics.gmv_amount), 0).desc())
+            .limit(limit)
+        )
+    ).all()
+    return {
+        "items": [
+            {
+                "product_id": r.id,
+                "title": r.title,
+                "category": r.category_id,
+                "price": str(r.price_amount),
+                "currency": r.currency,
+                "gmv": str(r.gmv),
+                "units": int(r.units),
+            }
+            for r in rows
+        ],
+        "source": "products,daily_product_metrics",
+    }
+
+
+VIRAL_PATTERNS = {
+    "15": ["3s hook", "single selling point", "demonstration", "CTA"],
+    "30": ["3s hook", "problem", "two selling points", "proof shot", "CTA"],
+    "60": ["3s hook", "problem", "three selling points", "comparison", "CTA"],
+}
+
+
+async def analyze_viral_pattern(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
+    seconds = str(args.get("duration_seconds", 30))
+    beats = VIRAL_PATTERNS.get(seconds, VIRAL_PATTERNS["30"])
+    return {
+        "duration_seconds": int(seconds),
+        "beats": beats,
+        "note": "Mock pattern library; no external video data was queried.",
+        "source": "mock_viral_patterns",
+    }
+
+
+async def generate_script(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
+    seconds = str(args.get("duration_seconds", 30))
+    product_id = args.get("product_id")
+    focus = str(args.get("focus", "核心卖点")).strip()[:120]
+    beats = VIRAL_PATTERNS.get(seconds, VIRAL_PATTERNS["30"])
+    return {
+        "product_id": product_id,
+        "duration_seconds": int(seconds),
+        "focus": focus,
+        "script": " / ".join(f"{i + 1}. {beat}" for i, beat in enumerate(beats)),
+        "hook": beats[0],
+        "cta": beats[-1],
+        "note": "Mock deterministic script; verify product claims before publishing.",
+        "source": "mock_script_generator",
+    }
+
+
+async def generate_storyboard(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
+    seconds = str(args.get("duration_seconds", 30))
+    beats = VIRAL_PATTERNS.get(seconds, VIRAL_PATTERNS["30"])
+    per_scene = max(2, int(seconds) // len(beats))
+    return {
+        "duration_seconds": int(seconds),
+        "scenes": [
+            {
+                "scene": i + 1,
+                "beat": beat,
+                "duration_seconds": per_scene,
+                "visual": f"Mock visual for {beat}",
+                "caption": beat,
+                "audio": f"口播：{beat}",
+            }
+            for i, beat in enumerate(beats)
+        ],
+        "source": "mock_storyboard_generator",
+    }
+
+
+async def suggest_influencer_angle(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
+    category = str(args.get("category", "general"))
+    return {
+        "category": category,
+        "suggestions": [
+            {
+                "creator_type": "垂直测评达人",
+                "angle": f"围绕 {category} 做真实使用场景测评",
+                "priority": "high",
+                "evidence_refs": [f"category:{category}"],
+            },
+            {
+                "creator_type": "生活方式达人",
+                "angle": "短视频场景植入与对比展示",
+                "priority": "medium",
+                "evidence_refs": [f"category:{category}"],
+            },
+        ],
+        "note": "Mock creator suggestions; no specific creator or follower data was queried.",
+        "source": "mock_influencer_planner",
+    }
+
+
+async def generate_ad_creative(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
+    product_id = args.get("product_id")
+    focus = str(args.get("focus", "核心卖点")).strip()[:120]
+    return {
+        "product_id": product_id,
+        "titles": [f"{focus}｜值得试试", f"发现好物：{focus}"],
+        "hooks": [f"3 秒看懂：{focus}"],
+        "angles": [focus, "使用场景", "价格与价值感"],
+        "risks": ["不要使用未经核实的销量或效果承诺", "发布前核对价格与库存"],
+        "source": "mock_ad_creative",
+    }
+
+
 __all__ = [
     "query_metrics",
     "decompose_gmv_change",
@@ -548,4 +687,10 @@ __all__ = [
     "search_web",
     "get_category_trends",
     "get_competitor_info",
+    "get_product_content_inputs",
+    "analyze_viral_pattern",
+    "generate_script",
+    "generate_storyboard",
+    "suggest_influencer_angle",
+    "generate_ad_creative",
 ]
