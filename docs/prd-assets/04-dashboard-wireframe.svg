@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="730" viewBox="0 0 1120 730">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7287a3"/></marker></defs>
+<rect x="0" y="0" width="1120" height="730" rx="0" fill="#f4f7fb" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="30" width="5" height="55" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="53" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" fill="#172b4d" text-anchor="start">图 4 · 经营概览页面原型</text>
+<text x="52" y="83" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">低保真布局示意，数字仅为占位示例</text>
+<rect x="40" y="110" width="1040" height="570" rx="12" fill="#ffffff" stroke="#c7d4e5" stroke-width="1.5"/>
+<rect x="40" y="110" width="215" height="570" rx="10" fill="#17375e" stroke="none" stroke-width="1.5"/>
+<text x="62" y="153" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="start">SellerOS</text>
+<rect x="52" y="185" width="190" height="41" rx="7" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="70" y="212" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" fill="#ffffff" text-anchor="start">经营概览</text>
+<text x="70" y="263" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" fill="#d7e4f5" text-anchor="start">商品分析</text>
+<text x="70" y="314" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" fill="#d7e4f5" text-anchor="start">AI 经营分析</text>
+<text x="70" y="365" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" fill="#d7e4f5" text-anchor="start">任务工作台</text>
+<text x="70" y="416" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" fill="#d7e4f5" text-anchor="start">每日日报</text>
+<text x="282" y="154" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#172b4d" text-anchor="start">经营概览</text>
+<text x="282" y="184" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">店铺 · 统计范围 · 币种</text>
+<rect x="282" y="206" width="240" height="84" rx="12" fill="#f4f7fb" stroke="#d3dfed" stroke-width="1.5"/>
+<text x="296" y="234" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">累计 GMV</text>
+<text x="296" y="267" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" fill="#172b4d" text-anchor="start">10,000 THB</text>
+<rect x="544" y="206" width="240" height="84" rx="12" fill="#f4f7fb" stroke="#d3dfed" stroke-width="1.5"/>
+<text x="558" y="234" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">有效订单</text>
+<text x="558" y="267" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" fill="#172b4d" text-anchor="start">50 单</text>
+<rect x="806" y="206" width="240" height="84" rx="12" fill="#f4f7fb" stroke="#d3dfed" stroke-width="1.5"/>
+<text x="820" y="234" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">日均 GMV</text>
+<text x="820" y="267" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" fill="#172b4d" text-anchor="start">1,429 THB</text>
+<rect x="282" y="310" width="764" height="333" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<text x="302" y="344" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">GMV 与订单趋势</text>
+<path d="M 334 390 L 1018 390" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M 334 440 L 1018 440" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M 334 490 L 1018 490" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M 334 540 L 1018 540" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M 334 590 L 1018 590" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M 334 590 L 334 377" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 334 590 L 1018 590" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 350 539 L 455 493 L 560 510 L 665 433 L 770 455 L 875 407 L 1000 387" fill="none" stroke="#2563eb" stroke-width="4" stroke-linejoin="round"/>
+<text x="350" y="619" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">周一</text>
+<text x="455" y="619" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">周二</text>
+<text x="560" y="619" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">周三</text>
+<text x="665" y="619" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">周四</text>
+<text x="770" y="619" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">周五</text>
+<text x="875" y="619" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">周六</text>
+<text x="1000" y="619" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">周日</text>
+</svg>

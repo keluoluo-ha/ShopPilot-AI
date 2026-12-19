@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7287a3"/></marker></defs>
+<rect x="0" y="0" width="1120" height="650" rx="0" fill="#f4f7fb" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="30" width="5" height="55" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="53" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" fill="#172b4d" text-anchor="start">图 1 · 产品功能结构</text>
+<text x="52" y="83" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">从用户入口看功能模块与底层能力</text>
+<rect x="365" y="112" width="390" height="62" rx="12" fill="#17375e" stroke="none" stroke-width="1.5"/>
+<text x="560" y="151" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">SellerOS 经营分析平台</text>
+<path d="M 560 174 L 560 196 L 205 196 L 205 220" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 560 196 L 560 220" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 560 196 L 915 196 L 915 220" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="220" width="330" height="132" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="54" y="237" width="5" height="25" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="69" y="257" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="700" fill="#172b4d" text-anchor="start">经营看板</text>
+<text x="58" y="291" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Overview · 经营概览</text>
+<text x="58" y="316" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Product Analytics · 商品分析</text>
+<path d="M 205 352 L 205 383" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<rect x="395" y="220" width="330" height="132" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="409" y="237" width="5" height="25" rx="2" fill="#087f8c" stroke="none" stroke-width="1.5"/>
+<text x="424" y="257" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="700" fill="#172b4d" text-anchor="start">AI 经营分析</text>
+<text x="413" y="291" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">AI Business Analyst · 提问</text>
+<text x="413" y="316" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Agent Workspace · 运行记录</text>
+<path d="M 560 352 L 560 383" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<rect x="750" y="220" width="330" height="132" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="764" y="237" width="5" height="25" rx="2" fill="#b76a08" stroke="none" stroke-width="1.5"/>
+<text x="779" y="257" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="700" fill="#172b4d" text-anchor="start">日报与通知</text>
+<text x="768" y="291" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Daily Reports · 历史日报</text>
+<text x="768" y="316" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">定时生成 · 飞书通知</text>
+<path d="M 915 352 L 915 383" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 205 383 L 915 383" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 560 383 L 560 407" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="407" width="1040" height="85" rx="12" fill="#e6eefb" stroke="#cbdcf4" stroke-width="1.5"/>
+<text x="60" y="439" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">业务能力</text>
+<text x="60" y="470" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="400" fill="#172b4d" text-anchor="start">数据同步      ·      指标计算与查询      ·      AI 任务调度与工具      ·      报告生成</text>
+<path d="M 560 492 L 560 517" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="517" width="1040" height="91" rx="12" fill="#e4f3f1" stroke="#c4e3dd" stroke-width="1.5"/>
+<text x="60" y="549" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">数据与外部服务</text>
+<text x="60" y="579" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="400" fill="#172b4d" text-anchor="start">PostgreSQL / Redis      ·      TikTok Shop      ·      大模型      ·      搜索与飞书</text>
+</svg>

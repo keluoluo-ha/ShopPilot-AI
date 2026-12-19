@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="910" viewBox="0 0 1120 910">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7287a3"/></marker></defs>
+<rect x="0" y="0" width="1120" height="910" rx="0" fill="#f4f7fb" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="30" width="5" height="55" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="53" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" fill="#172b4d" text-anchor="start">图 3 · 多 Agent 分析流程</text>
+<text x="52" y="83" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">任务可并行，评估后最多进行有限次数的重新规划</text>
+<rect x="393" y="112" width="334" height="69" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="393" y="124" width="4" height="45" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="409" y="141" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">理解问题</text>
+<text x="409" y="165" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">提取意图和时间范围</text>
+<path d="M 560 181 L 560 202" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="393" y="202" width="334" height="69" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="393" y="214" width="4" height="45" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="409" y="231" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">生成并校验计划</text>
+<text x="409" y="255" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">检查角色、依赖和循环</text>
+<path d="M 560 271 L 560 300 L 245 300 L 245 323" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 560 300 L 455 300 L 455 323" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 560 300 L 665 300 L 665 323" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 560 300 L 875 300 L 875 323" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="150" y="323" width="190" height="62" rx="12" fill="#e4f3f1" stroke="#c4e3dd" stroke-width="1.5"/>
+<text x="245" y="360" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#087f8c" text-anchor="middle">数据分析</text>
+<path d="M 245 385 L 245 414" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<rect x="360" y="323" width="190" height="62" rx="12" fill="#e4f3f1" stroke="#c4e3dd" stroke-width="1.5"/>
+<text x="455" y="360" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#087f8c" text-anchor="middle">商品分析</text>
+<path d="M 455 385 L 455 414" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<rect x="570" y="323" width="190" height="62" rx="12" fill="#e4f3f1" stroke="#c4e3dd" stroke-width="1.5"/>
+<text x="665" y="360" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#087f8c" text-anchor="middle">市场研究</text>
+<path d="M 665 385 L 665 414" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<rect x="780" y="323" width="190" height="62" rx="12" fill="#e4f3f1" stroke="#c4e3dd" stroke-width="1.5"/>
+<text x="875" y="360" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#087f8c" text-anchor="middle">运营检查</text>
+<path d="M 875 385 L 875 414" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 245 414 L 875 414" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 560 414 L 560 438" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="393" y="438" width="334" height="69" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="393" y="450" width="4" height="45" rx="2" fill="#087f8c" stroke="none" stroke-width="1.5"/>
+<text x="409" y="467" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">收集结果</text>
+<text x="409" y="491" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">合并各角色的分析结果</text>
+<path d="M 560 507 L 560 534" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="393" y="534" width="334" height="69" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="393" y="546" width="4" height="45" rx="2" fill="#087f8c" stroke="none" stroke-width="1.5"/>
+<text x="409" y="563" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">评估结果</text>
+<text x="409" y="587" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">检查任务完成情况与证据</text>
+<path d="M 727 569 L 997 569 L 997 237 L 727 237" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="6 5"/>
+<text x="860" y="551" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#b76a08" text-anchor="middle">需重规划</text>
+<path d="M 560 603 L 560 646" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="578" y="631" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">通过或达到重规划上限</text>
+<rect x="393" y="646" width="334" height="69" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="393" y="658" width="4" height="45" rx="2" fill="#b76a08" stroke="none" stroke-width="1.5"/>
+<text x="409" y="675" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#172b4d" text-anchor="start">汇总报告</text>
+<text x="409" y="699" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">保留结论、建议与失败信息</text>
+<path d="M 560 715 L 560 748" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="393" y="748" width="334" height="57" rx="12" fill="#17375e" stroke="none" stroke-width="1.5"/>
+<text x="560" y="784" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">保存记录并展示结果</text>
+<text x="560" y="860" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="middle">角色按需选用。工具调用先检查权限与参数。</text>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="735" viewBox="0 0 1120 735">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7287a3"/></marker></defs>
+<rect x="0" y="0" width="1120" height="735" rx="0" fill="#f4f7fb" stroke="none" stroke-width="1.5"/>
+<rect x="32" y="30" width="5" height="55" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="53" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" fill="#172b4d" text-anchor="start">图 2 · 用户分析流程</text>
+<text x="52" y="83" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">以“销售额下降，检查库存”为例</text>
+<rect x="248" y="115" width="624" height="75" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="264" y="130" width="44" height="44" rx="22" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="286" y="158" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">01</text>
+<text x="325" y="145" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="700" fill="#172b4d" text-anchor="start">选择店铺并提问</text>
+<text x="325" y="170" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">用户在 AI Business Analyst 输入问题</text>
+<path d="M 560 190 L 560 227" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="248" y="227" width="624" height="75" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="264" y="242" width="44" height="44" rx="22" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="286" y="270" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">02</text>
+<text x="325" y="257" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="700" fill="#172b4d" text-anchor="start">创建分析任务</text>
+<text x="325" y="282" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">后台返回任务编号，网页开始接收进度</text>
+<path d="M 560 302 L 560 339" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="248" y="339" width="624" height="75" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="264" y="354" width="44" height="44" rx="22" fill="#087f8c" stroke="none" stroke-width="1.5"/>
+<text x="286" y="382" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">03</text>
+<text x="325" y="369" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="700" fill="#172b4d" text-anchor="start">规划与取数</text>
+<text x="325" y="394" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">系统安排相关角色，通过工具查询店铺数据</text>
+<path d="M 560 414 L 560 451" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="248" y="451" width="624" height="75" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="264" y="466" width="44" height="44" rx="22" fill="#087f8c" stroke="none" stroke-width="1.5"/>
+<text x="286" y="494" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">04</text>
+<text x="325" y="481" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="700" fill="#172b4d" text-anchor="start">检查与汇总</text>
+<text x="325" y="506" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">检查任务结果和依据，必要时重新规划</text>
+<path d="M 560 526 L 560 563" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="248" y="563" width="624" height="75" rx="12" fill="#ffffff" stroke="#d3dfed" stroke-width="1.5"/>
+<rect x="264" y="578" width="44" height="44" rx="22" fill="#b76a08" stroke="none" stroke-width="1.5"/>
+<text x="286" y="606" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">05</text>
+<text x="325" y="593" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="700" fill="#172b4d" text-anchor="start">查看分析报告</text>
+<text x="325" y="618" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">展示结论、依据和建议，可进入工作台查看记录</text>
+<text x="560" y="703" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="middle">数据不足时说明缺失情况；经营决策由用户确认。</text>
+</svg>
