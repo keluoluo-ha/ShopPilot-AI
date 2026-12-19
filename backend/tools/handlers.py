@@ -5,6 +5,7 @@ Every handler is tenant-scoped through `ToolContext` and only reads data.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -13,6 +14,13 @@ from sqlalchemy import func, select
 from backend.tools.registry import ToolContext
 from database.models.ecommerce import Inventory, Order, Product, ProductSku, Return
 from database.models.metrics import DailyProductMetrics, DailyShopMetrics
+
+
+def _as_date(value: Any) -> date:
+    """Coerce ISO date strings (from tool arguments) into real dates for asyncpg."""
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
 
 
 async def query_metrics(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
@@ -32,9 +40,9 @@ async def query_metrics(context: ToolContext, args: dict[str, Any]) -> dict[str,
         DailyShopMetrics.shop_id == context.shop_id,
     )
     if start:
-        stmt = stmt.where(DailyShopMetrics.metric_date >= start)
+        stmt = stmt.where(DailyShopMetrics.metric_date >= _as_date(start))
     if end:
-        stmt = stmt.where(DailyShopMetrics.metric_date <= end)
+        stmt = stmt.where(DailyShopMetrics.metric_date <= _as_date(end))
     stmt = stmt.group_by(DailyShopMetrics.metric_date).order_by(DailyShopMetrics.metric_date)
 
     rows = (await context.session.execute(stmt)).all()
@@ -78,8 +86,8 @@ async def decompose_gmv_change(context: ToolContext, args: dict[str, Any]) -> di
                 ).where(
                     DailyShopMetrics.tenant_id == context.tenant_id,
                     DailyShopMetrics.shop_id == context.shop_id,
-                    DailyShopMetrics.metric_date >= s,
-                    DailyShopMetrics.metric_date <= e,
+                    DailyShopMetrics.metric_date >= _as_date(s),
+                    DailyShopMetrics.metric_date <= _as_date(e),
                 )
             )
         ).one()
