@@ -1,0 +1,149 @@
+{
+  "generated_at": "2026-12-18T00:30:54+0800",
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "pass_rate": 0.0,
+    "aggregate_metrics": {
+      "routing_accuracy": 1.0,
+      "plan_quality": 1.0,
+      "tool_accuracy": 1.0,
+      "completion_rate": 1.0,
+      "data_accuracy": 1.0,
+      "groundedness": 1.0,
+      "recovery_rate": 1.0,
+      "latency_ms": 35.0,
+      "prompt_tokens": 400.0,
+      "completion_tokens": 150.0,
+      "cost_amount": 0.0
+    },
+    "by_category": {
+      "failure_scenario": {
+        "total": 1.0,
+        "passed": 0.0,
+        "pass_rate": 0.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "bm-049",
+      "name": "失败场景：环路计划被拒绝并重规划",
+      "category": "failure_scenario",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "sales_analysis",
+          "actual": "sales_analysis",
+          "detail": ""
+        },
+        {
+          "name": "task.completed:shop_metrics",
+          "passed": false,
+          "expected": "shop_metrics",
+          "actual": [
+            "product_analysis"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:shop_metrics",
+          "passed": false,
+          "expected": "shop_metrics",
+          "actual": [
+            "product_analysis"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 1,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 35.0,
+        "prompt_tokens": 400.0,
+        "completion_tokens": 150.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 35,
+      "prompt_tokens": 400,
+      "completion_tokens": 150,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-049",
+        "query": "分析商品和店铺数据",
+        "generated_at": "2026-12-17T16:30:54.724703+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "product_analysis",
+            "agent": "product",
+            "summary": "product_analysis completed",
+            "findings": [],
+            "metrics": {},
+            "recommendations": [],
+            "confidence": "medium"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "All deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": [
+          {
+            "stage": "validate_plan",
+            "message": "Dependency cycle: a -> b -> a"
+          }
+        ]
+      }
+    }
+  ]
+}

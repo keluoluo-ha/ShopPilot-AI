@@ -1,0 +1,188 @@
+{
+  "generated_at": "2026-12-18T00:26:51+0800",
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "pass_rate": 0.0,
+    "aggregate_metrics": {
+      "routing_accuracy": 1.0,
+      "plan_quality": 1.0,
+      "tool_accuracy": 1.0,
+      "completion_rate": 1.0,
+      "data_accuracy": 1.0,
+      "groundedness": 1.0,
+      "recovery_rate": 1.0,
+      "latency_ms": 36.0,
+      "prompt_tokens": 320.0,
+      "completion_tokens": 120.0,
+      "cost_amount": 0.0
+    },
+    "by_category": {
+      "intent": {
+        "total": 1.0,
+        "passed": 0.0,
+        "pass_rate": 0.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "bm-004",
+      "name": "意图识别：库存有什么风险",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": "inventory_risk",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:inventory_risk",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": [
+            "inventory_risk"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:operations",
+          "passed": true,
+          "expected": "operations",
+          "actual": [
+            "operations"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:inventory_risk",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": [
+            "inventory_risk"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:inventory_risk",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": [
+            "inventory_risk"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "operations",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 36.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 36,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-004",
+        "query": "库存有什么风险",
+        "generated_at": "2026-12-17T16:26:51.448098+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "inventory_risk",
+            "agent": "operations",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    }
+  ]
+}

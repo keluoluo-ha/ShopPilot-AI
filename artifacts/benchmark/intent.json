@@ -1,0 +1,2035 @@
+{
+  "generated_at": "2026-12-18T00:27:50+0800",
+  "summary": {
+    "total": 12,
+    "passed": 5,
+    "failed": 7,
+    "pass_rate": 0.4166666666666667,
+    "aggregate_metrics": {
+      "routing_accuracy": 1.0,
+      "plan_quality": 1.0,
+      "tool_accuracy": 1.0,
+      "completion_rate": 1.0,
+      "data_accuracy": 1.0,
+      "groundedness": 1.0,
+      "recovery_rate": 1.0,
+      "latency_ms": 28.833333333333332,
+      "prompt_tokens": 320.0,
+      "completion_tokens": 120.0,
+      "cost_amount": 0.0
+    },
+    "by_category": {
+      "intent": {
+        "total": 12.0,
+        "passed": 5.0,
+        "pass_rate": 0.4166666666666667
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "bm-001",
+      "name": "意图识别：本月 GMV 趋势如何",
+      "category": "intent",
+      "passed": true,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "sales_analysis",
+          "actual": "sales_analysis",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:shop_metrics",
+          "passed": true,
+          "expected": "shop_metrics",
+          "actual": [
+            "shop_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:analytics",
+          "passed": true,
+          "expected": "analytics",
+          "actual": [
+            "analytics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:shop_metrics",
+          "passed": true,
+          "expected": "shop_metrics",
+          "actual": [
+            "shop_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:shop_metrics",
+          "passed": true,
+          "expected": "shop_metrics",
+          "actual": [
+            "shop_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.query_metrics",
+          "passed": true,
+          "expected": {
+            "tool": "query_metrics",
+            "agent": "analytics",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [
+            {
+              "tool_name": "query_metrics",
+              "agent": "analytics",
+              "task_key": "shop_metrics",
+              "arguments": {
+                "start": "2026-11-01",
+                "end": "2026-11-30"
+              },
+              "status": "ok",
+              "latency_ms": 0,
+              "error": null,
+              "result_preview": {
+                "currency": "THB",
+                "gmv": "320813.53",
+                "paid_orders": 199,
+                "units": 394,
+                "refund": "12977.41",
+                "net_revenue": "307836.12",
+                "cancelled_orders": 20,
+                "days": 30,
+                "source": "benchmark_ground_truth"
+              }
+            }
+          ],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 30.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 30,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-001",
+        "query": "本月 GMV 趋势如何",
+        "generated_at": "2026-12-17T16:27:50.665506+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "shop_metrics",
+            "agent": "analytics",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-002",
+      "name": "意图识别：分析最近 30 天订单和",
+      "category": "intent",
+      "passed": true,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "revenue_analysis",
+          "actual": "revenue_analysis",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:shop_metrics",
+          "passed": true,
+          "expected": "shop_metrics",
+          "actual": [
+            "shop_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:analytics",
+          "passed": true,
+          "expected": "analytics",
+          "actual": [
+            "analytics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:shop_metrics",
+          "passed": true,
+          "expected": "shop_metrics",
+          "actual": [
+            "shop_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:shop_metrics",
+          "passed": true,
+          "expected": "shop_metrics",
+          "actual": [
+            "shop_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.query_metrics",
+          "passed": true,
+          "expected": {
+            "tool": "query_metrics",
+            "agent": "analytics",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [
+            {
+              "tool_name": "query_metrics",
+              "agent": "analytics",
+              "task_key": "shop_metrics",
+              "arguments": {
+                "start": "2026-11-01",
+                "end": "2026-11-30"
+              },
+              "status": "ok",
+              "latency_ms": 0,
+              "error": null,
+              "result_preview": {
+                "currency": "THB",
+                "gmv": "320813.53",
+                "paid_orders": 199,
+                "units": 394,
+                "refund": "12977.41",
+                "net_revenue": "307836.12",
+                "cancelled_orders": 20,
+                "days": 30,
+                "source": "benchmark_ground_truth"
+              }
+            }
+          ],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 33.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 33,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-002",
+        "query": "分析最近 30 天订单和营收",
+        "generated_at": "2026-12-17T16:27:50.699057+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "shop_metrics",
+            "agent": "analytics",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-003",
+      "name": "意图识别：哪个 SKU 卖得最好",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "product_ranking",
+          "actual": "product_ranking",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:product_rank",
+          "passed": true,
+          "expected": "product_rank",
+          "actual": [
+            "product_rank"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:product",
+          "passed": true,
+          "expected": "product",
+          "actual": [
+            "product"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:product_rank",
+          "passed": true,
+          "expected": "product_rank",
+          "actual": [
+            "product_rank"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:product_rank",
+          "passed": true,
+          "expected": "product_rank",
+          "actual": [
+            "product_rank"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "product",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 27.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 27,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-003",
+        "query": "哪个 SKU 卖得最好",
+        "generated_at": "2026-12-17T16:27:50.726358+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "product_rank",
+            "agent": "product",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-004",
+      "name": "意图识别：库存有什么风险",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": "inventory_risk",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:inventory_risk",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": [
+            "inventory_risk"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:operations",
+          "passed": true,
+          "expected": "operations",
+          "actual": [
+            "operations"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:inventory_risk",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": [
+            "inventory_risk"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:inventory_risk",
+          "passed": true,
+          "expected": "inventory_risk",
+          "actual": [
+            "inventory_risk"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "operations",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 30.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 30,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-004",
+        "query": "库存有什么风险",
+        "generated_at": "2026-12-17T16:27:50.757401+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "inventory_risk",
+            "agent": "operations",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-005",
+      "name": "意图识别：退货和退款情况怎么样",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "returns_analysis",
+          "actual": "returns_analysis",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:returns_check",
+          "passed": true,
+          "expected": "returns_check",
+          "actual": [
+            "returns_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:operations",
+          "passed": true,
+          "expected": "operations",
+          "actual": [
+            "operations"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:returns_check",
+          "passed": true,
+          "expected": "returns_check",
+          "actual": [
+            "returns_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:returns_check",
+          "passed": true,
+          "expected": "returns_check",
+          "actual": [
+            "returns_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "operations",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 28.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 28,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-005",
+        "query": "退货和退款情况怎么样",
+        "generated_at": "2026-12-17T16:27:50.786283+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "returns_check",
+            "agent": "operations",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-006",
+      "name": "意图识别：帮我看看市场趋势",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "market_research",
+          "actual": "market_research",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:market_research",
+          "passed": true,
+          "expected": "market_research",
+          "actual": [
+            "market_research"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:research",
+          "passed": true,
+          "expected": "research",
+          "actual": [
+            "research"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:market_research",
+          "passed": true,
+          "expected": "market_research",
+          "actual": [
+            "market_research"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:market_research",
+          "passed": true,
+          "expected": "market_research",
+          "actual": [
+            "market_research"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "research",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 29.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 29,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-006",
+        "query": "帮我看看市场趋势",
+        "generated_at": "2026-12-17T16:27:50.816369+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "market_research",
+            "agent": "research",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-007",
+      "name": "意图识别：竞品数据能分析吗",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "competitor_analysis",
+          "actual": "competitor_analysis",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:competitor_check",
+          "passed": true,
+          "expected": "competitor_check",
+          "actual": [
+            "competitor_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:research",
+          "passed": true,
+          "expected": "research",
+          "actual": [
+            "research"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:competitor_check",
+          "passed": true,
+          "expected": "competitor_check",
+          "actual": [
+            "competitor_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:competitor_check",
+          "passed": true,
+          "expected": "competitor_check",
+          "actual": [
+            "competitor_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "research",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 27.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 27,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-007",
+        "query": "竞品数据能分析吗",
+        "generated_at": "2026-12-17T16:27:50.844551+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "competitor_check",
+            "agent": "research",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-008",
+      "name": "意图识别：分析商品毛利和定价",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "profit_analysis",
+          "actual": "profit_analysis",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:margin_review",
+          "passed": true,
+          "expected": "margin_review",
+          "actual": [
+            "margin_review"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:product",
+          "passed": true,
+          "expected": "product",
+          "actual": [
+            "product"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:margin_review",
+          "passed": true,
+          "expected": "margin_review",
+          "actual": [
+            "margin_review"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:margin_review",
+          "passed": true,
+          "expected": "margin_review",
+          "actual": [
+            "margin_review"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "product",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 26.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 26,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-008",
+        "query": "分析商品毛利和定价",
+        "generated_at": "2026-12-17T16:27:50.871908+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "margin_review",
+            "agent": "product",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-009",
+      "name": "意图识别：今天店铺整体表现",
+      "category": "intent",
+      "passed": true,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "daily_overview",
+          "actual": "daily_overview",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:daily_metrics",
+          "passed": true,
+          "expected": "daily_metrics",
+          "actual": [
+            "daily_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:analytics",
+          "passed": true,
+          "expected": "analytics",
+          "actual": [
+            "analytics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:daily_metrics",
+          "passed": true,
+          "expected": "daily_metrics",
+          "actual": [
+            "daily_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:daily_metrics",
+          "passed": true,
+          "expected": "daily_metrics",
+          "actual": [
+            "daily_metrics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.query_metrics",
+          "passed": true,
+          "expected": {
+            "tool": "query_metrics",
+            "agent": "analytics",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [
+            {
+              "tool_name": "query_metrics",
+              "agent": "analytics",
+              "task_key": "daily_metrics",
+              "arguments": {
+                "start": "2026-11-01",
+                "end": "2026-11-30"
+              },
+              "status": "ok",
+              "latency_ms": 0,
+              "error": null,
+              "result_preview": {
+                "currency": "THB",
+                "gmv": "320813.53",
+                "paid_orders": 199,
+                "units": 394,
+                "refund": "12977.41",
+                "net_revenue": "307836.12",
+                "cancelled_orders": 20,
+                "days": 30,
+                "source": "benchmark_ground_truth"
+              }
+            }
+          ],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 27.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 27,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-009",
+        "query": "今天店铺整体表现",
+        "generated_at": "2026-12-17T16:27:50.899865+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "daily_metrics",
+            "agent": "analytics",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-010",
+      "name": "意图识别：查询物流异常订单",
+      "category": "intent",
+      "passed": false,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "shipping_status",
+          "actual": "shipping_status",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:shipping_check",
+          "passed": true,
+          "expected": "shipping_check",
+          "actual": [
+            "shipping_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:operations",
+          "passed": true,
+          "expected": "operations",
+          "actual": [
+            "operations"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:shipping_check",
+          "passed": true,
+          "expected": "shipping_check",
+          "actual": [
+            "shipping_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:shipping_check",
+          "passed": true,
+          "expected": "shipping_check",
+          "actual": [
+            "shipping_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.get_products",
+          "passed": false,
+          "expected": {
+            "tool": "get_products",
+            "agent": "operations",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 29.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 29,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-010",
+        "query": "查询物流异常订单",
+        "generated_at": "2026-12-17T16:27:50.929587+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "shipping_check",
+            "agent": "operations",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-011",
+      "name": "意图识别：做一份经营决策报告",
+      "category": "intent",
+      "passed": true,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "decision_report",
+          "actual": "decision_report",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:decision_context",
+          "passed": true,
+          "expected": "decision_context",
+          "actual": [
+            "decision_context"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:analytics",
+          "passed": true,
+          "expected": "analytics",
+          "actual": [
+            "analytics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:decision_context",
+          "passed": true,
+          "expected": "decision_context",
+          "actual": [
+            "decision_context"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:decision_context",
+          "passed": true,
+          "expected": "decision_context",
+          "actual": [
+            "decision_context"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.query_metrics",
+          "passed": true,
+          "expected": {
+            "tool": "query_metrics",
+            "agent": "analytics",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [
+            {
+              "tool_name": "query_metrics",
+              "agent": "analytics",
+              "task_key": "decision_context",
+              "arguments": {
+                "start": "2026-11-01",
+                "end": "2026-11-30"
+              },
+              "status": "ok",
+              "latency_ms": 0,
+              "error": null,
+              "result_preview": {
+                "currency": "THB",
+                "gmv": "320813.53",
+                "paid_orders": 199,
+                "units": 394,
+                "refund": "12977.41",
+                "net_revenue": "307836.12",
+                "cancelled_orders": 20,
+                "days": 30,
+                "source": "benchmark_ground_truth"
+              }
+            }
+          ],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 30.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 30,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-011",
+        "query": "做一份经营决策报告",
+        "generated_at": "2026-12-17T16:27:50.960735+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "decision_context",
+            "agent": "analytics",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    },
+    {
+      "case_id": "bm-012",
+      "name": "意图识别：分析 11 月的异常销售",
+      "category": "intent",
+      "passed": true,
+      "checks": [
+        {
+          "name": "intent.task_type",
+          "passed": true,
+          "expected": "anomaly_detection",
+          "actual": "anomaly_detection",
+          "detail": ""
+        },
+        {
+          "name": "plan.task:anomaly_check",
+          "passed": true,
+          "expected": "anomaly_check",
+          "actual": [
+            "anomaly_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "plan.agent:analytics",
+          "passed": true,
+          "expected": "analytics",
+          "actual": [
+            "analytics"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "task.completed:anomaly_check",
+          "passed": true,
+          "expected": "anomaly_check",
+          "actual": [
+            "anomaly_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "report.status",
+          "passed": true,
+          "expected": "completed",
+          "actual": "completed",
+          "detail": ""
+        },
+        {
+          "name": "report.section:anomaly_check",
+          "passed": true,
+          "expected": "anomaly_check",
+          "actual": [
+            "anomaly_check"
+          ],
+          "detail": ""
+        },
+        {
+          "name": "tool.query_metrics",
+          "passed": true,
+          "expected": {
+            "tool": "query_metrics",
+            "agent": "analytics",
+            "expect_status": "ok",
+            "arguments": {}
+          },
+          "actual": [
+            {
+              "tool_name": "query_metrics",
+              "agent": "analytics",
+              "task_key": "anomaly_check",
+              "arguments": {
+                "start": "2026-11-01",
+                "end": "2026-11-30"
+              },
+              "status": "ok",
+              "latency_ms": 0,
+              "error": null,
+              "result_preview": {
+                "currency": "THB",
+                "gmv": "320813.53",
+                "paid_orders": 199,
+                "units": 394,
+                "refund": "12977.41",
+                "net_revenue": "307836.12",
+                "cancelled_orders": 20,
+                "days": 30,
+                "source": "benchmark_ground_truth"
+              }
+            }
+          ],
+          "detail": ""
+        },
+        {
+          "name": "evaluation.evidence_score",
+          "passed": true,
+          "expected": ">=0.5",
+          "actual": 1.0,
+          "detail": ""
+        },
+        {
+          "name": "orchestration.replans",
+          "passed": true,
+          "expected": "<=2",
+          "actual": 0,
+          "detail": ""
+        }
+      ],
+      "metrics": {
+        "routing_accuracy": 1.0,
+        "plan_quality": 1.0,
+        "tool_accuracy": 1.0,
+        "completion_rate": 1.0,
+        "data_accuracy": 1.0,
+        "groundedness": 1.0,
+        "recovery_rate": 1.0,
+        "latency_ms": 30.0,
+        "prompt_tokens": 320.0,
+        "completion_tokens": 120.0,
+        "cost_amount": 0.0
+      },
+      "judge": {
+        "source": "recorded_trace",
+        "verdict": {
+          "business_logic_valid": true,
+          "should_replan": false,
+          "groundedness_score": 1.0,
+          "plan_quality_score": 1.0,
+          "report_quality_score": 1.0,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "notes": "LLM Judge verdict replayed deterministically; deterministic checks are authoritative."
+      },
+      "latency_ms": 30,
+      "prompt_tokens": 320,
+      "completion_tokens": 120,
+      "cost_amount": 0.0,
+      "error": null,
+      "final_report": {
+        "workflow_id": "bench_bm-012",
+        "query": "分析 11 月的异常销售日",
+        "generated_at": "2026-12-17T16:27:50.990861+00:00",
+        "status": "completed",
+        "sections": [
+          {
+            "task_key": "anomaly_check",
+            "agent": "analytics",
+            "summary": "任务完成，结论有证据支撑",
+            "findings": [
+              {
+                "claim": "数据来自工具查询结果",
+                "evidence_refs": [
+                  "tool:benchmark"
+                ],
+                "source_type": "tool"
+              }
+            ],
+            "metrics": {},
+            "recommendations": [
+              {
+                "action": "复核异常并持续监控",
+                "rationale": "任务完成，结论有证据支撑",
+                "priority": "medium"
+              }
+            ],
+            "confidence": "high"
+          }
+        ],
+        "evaluation": {
+          "task_completed": true,
+          "data_accuracy": 1.0,
+          "evidence_score": 1.0,
+          "business_logic_valid": true,
+          "missing_information": [],
+          "issues": [],
+          "should_replan": false,
+          "feedback": "Recorded judge: deterministic checks passed."
+        },
+        "failed_tasks": [],
+        "errors": []
+      }
+    }
+  ]
+}
