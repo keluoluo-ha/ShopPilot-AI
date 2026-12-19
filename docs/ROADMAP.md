@@ -24,7 +24,7 @@
 | 1A-6 | 基础模型：identity、ecommerce（最小集）、integration 日志表 | `database/models` |
 | 1A-7 | 带租户范围的 Repository + 测试 | `database/repositories` |
 | 1A-8 | Demo 种子脚本（泰/越店铺、商品、订单、库存、退货） | `database/seeds` |
-| 1A-9 | ModelRouter：别名注册表、OpenAI 兼容基类、Qwen/DeepSeek/GLM 适配器、Fake Provider、重试/降级/用量统计 | `backend/services/model_router` |
+| 1A-9 | ModelRouter：别名注册表、OpenAI 兼容基类、DeepSeek 适配器、Fake Provider、重试/降级/用量统计 | `backend/services/model_router` |
 | 1A-10 | Mock TikTok Shop 适配器 + Fixture + 适配器 ABC | `backend/integrations/tiktok_shop` |
 | 1A-11 | README、`docs/` 规划文档、运行说明 | 文档 |
 | 1A-12 | 单元 + 集成测试，完整本地运行验证 | tests |
@@ -41,7 +41,7 @@
 ### 1A 风险
 - pgvector 镜像标签在 Docker Hub 上是否可用（使用官方 `pgvector/pgvector:pg16`）。
 - asyncpg 与 SQLAlchemy 2.0 异步接口的兼容性（安装时验证）。
-- 缺少 Qwen/DeepSeek API Key → 测试必须能只靠 FakeProvider 运行。
+- 缺少 DeepSeek API Key → 测试必须能只靠 FakeProvider 运行。
 
 ---
 
@@ -102,12 +102,20 @@ Supervisor + Analytics/Product/Research/Operations，动态 DAG、并行执行�
 | 1C-14 | 用录制 LLM Trace 的 Workflow 测试；Agent 契约测试 | tests |
 
 ### 验收标准
-- [ ] Demo 3 问题在 Mock 模式下端到端完成，产出带证据的报告。
-- [ ] 并行分支不丢结果（强制交错写入的 Reducer 测试）。
-- [ ] 非法计划（环路/重复/未知 Agent）被确定性拒绝。
-- [ ] 评估失败时最多重规划 `MAX_REPLANS` 次，然后输出带原因的局部报告。
-- [ ] 中途终止的 Workflow 可从最近 Checkpoint 恢复，不重复已完成任务。
-- [ ] Trace 中包含计划、Agent 运行、工具调用和评估结果。
+- [x] Demo 3 问题在 Mock 模式下端到端完成，产出带证据的报告。
+- [x] 并行分支不丢结果（强制交错写入的 Reducer 测试）。
+- [x] 非法计划（环路/重复/未知 Agent）被确定性拒绝。
+- [x] 评估失败时最多重规划 `MAX_REPLANS` 次，然后输出带原因的局部报告。
+- [x] 中途终止的 Workflow 可从最近 Checkpoint 恢复，不重复已完成任务。
+- [x] Trace 中包含计划、Agent 运行、工具调用和评估结果。
+
+### 1C 验收补齐（2026-12-18）
+- **录制 LLM Trace 回放：** `tests/workflow/test_1c_acceptance.py` 回放 intent → plan → run_task → collect → evaluate → synthesize，验证完整执行路径与调用次数。
+- **Agent 契约测试：** 验证每个并行任务的 `task_key`、agent 白名单、summary、证据引用和 confidence 字段。
+- **并行 Reducer 测试：** 给两个独立任务注入不同延时，强制交错写回；断言三个任务的 agent_results 和 completed_tasks 均不丢失且无重复。
+- **Checkpoint / Resume：** 用 `MemorySaver` 检查线程快照中的 `workflow_id` 与已完成任务，并验证已完成状态从最新 checkpoint 恢复时不重复。
+- **Benchmark Trace：** `tests/unit/test_benchmark_harness.py` 的 54 条用例覆盖意图、BI 数值、商品诊断、报告章节和失败场景。
+- **验证：** 新增 6 条测试全部通过；完整测试套件 127 passed。
 
 ---
 
@@ -179,6 +187,38 @@ Next.js 界面：Overview、Product Analytics、AI Business Analyst、Agent Work
 - 确定性检查 + LLM Judge 评分标准。
 - 追踪指标：路由准确率、规划质量、工具准确率、完成率、数据准确性、有据可查率（Groundedness）、报告质量、延迟、Token、成本、恢复率。
 - 每次运行生成 Benchmark 报告并作为产物保存。
+
+### 实现状态（2026-12-18）
+- **已完成：** `backend/evaluation/`（用例模型、录制 LLM Trace 路由器、脚本化工具真值、确定性检查、Judge 回放、指标追踪、JSON + Markdown 报告），`scripts/benchmark.py` CLI，`tests/unit/test_benchmark_harness.py`。
+- **用例覆盖：** 54 条，分为意图识别（12）、BI 数值（14）、商品诊断（12）、报告章节（8）、失败场景（8）；运行真实 Supervisor Graph，检查意图/计划/任务状态/工具审计/指标真值/报告章节/证据/失败与重规划行为。
+- **运行方式：** `python -m scripts.benchmark --out artifacts/benchmark/report.json`（支持 `--category`、`--case`）。
+- **验证结果：** 54/54 通过；ruff / mypy 通过。
+- **说明：** LLM Judge 采用录制 Trace 回放，确定性检查为权威判定；脚本化工具使用已验证的 Demo 数据真值，避免 Benchmark 依赖外部 API 或实时数据库状态。
+
+---
+
+## Phase 1.5：Demo 全链路验收（2026-12-19）
+
+### 目标
+
+在不接入真实 TikTok Shop 数据的前提下，确认 Phase 1 已形成稳定、可复现、可演示的完整闭环。
+
+### 验收结果
+
+- [x] 后端回归：`pytest` 127/127 通过；`ruff check .` 通过；`mypy backend apps database` 通过。
+- [x] Benchmark 回归：54/54 通过，报告输出到 `artifacts/benchmark/report_phase15.json` / `.md`。
+- [x] 前端回归：`npm run lint` 与 `npm run build` 通过；`/`、`/products`、`/analyst`、`/workspace`、`/reports` 五个页面路由均可访问。
+- [x] 基础设施：`GET /api/v1/health` 返回 app/postgres/redis 全部 ok；Docker Compose 中 PostgreSQL 与 Redis 容器健康。
+- [x] Demo 数据：`GET /api/v1/shops` 返回两家 Demo 店铺并标记 `demo_data=true`；指标查询与报告/工作流列表返回持久化数据。
+- [x] 多 Agent Workflow：`POST /api/v1/workflows` 可启动真实 Supervisor 运行，生成意图、计划、Agent 任务、工具调用、评估与最终报告。
+- [x] SSE 实时事件：事件链 `intent_parsed → plan_created → task_started → task_finished → aggregated → evaluated → report_ready → stream_end` 完整下发。
+- [x] 生成的架构图脚本通过格式与静态检查，文档生成脚本不再阻塞全仓 `ruff check .`。
+
+### 当前边界
+
+- TikTok Shop 仍保持 `TIKTOK_SHOP_PROVIDER=mock`，真实 API 尚未联调。
+- JWT 认证尚未落地，租户通过 `X-Tenant-ID` 临时区分。
+- 真实平台接入、ClickHouse 与 Phase 3B 视频任务仍属于后续阶段。
 
 ---
 
@@ -301,4 +341,9 @@ SEEDANCE_MODEL=替换为已开通的文生视频模型ID
 
 ## 下一步
 
-这套规划文档确认后，从 **Phase 1A-1 … 1A-4**（脚手架、Compose、核心、API 骨架）开始，每完成一段先汇报结果再继续。
+Phase 1 与 Phase 1.5 Demo 全链路验收已完成，当前保持 `TIKTOK_SHOP_PROVIDER=mock`。
+
+后续按条件推进：
+
+1. **真实数据接入（Phase 2）：** 拿到 TikTok Shop Partner 应用凭证与官方接口文档后，补齐 `config/tiktok_shop_endpoints.yaml`，实现 `RealTikTokShopAdapter`，完成 OAuth、同步与真实数据联调。
+2. **继续 Mock 演示线（Phase 3B）：** 增加视频任务状态机、内容产物 API 与 `/content` 页面，把 Phase 3A 的脚本/分镜结果接到异步视频工作流演示中。

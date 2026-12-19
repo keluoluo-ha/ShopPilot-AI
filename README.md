@@ -11,6 +11,7 @@ SellerOS 是一个面向 TikTok Shop 东南亚跨境卖家的多 Agent 商业智
 | 1C | LangGraph Supervisor / 4 个领域 Agent / Tool Gateway / Trace | ✅ |
 | 1D | Next.js Dashboard / Agent Workspace / SSE | ✅ |
 | 1E | Celery Beat 日报 / 报告持久化 / 飞书 Mock 通知 | ✅ |
+| 1.5 | Demo 全链路验收：127 测试 / 54 Benchmark / 前端构建 / SSE Workflow | ✅ |
 | 3A | Content / Influencer / Ads Agent + Mock 内容工具链 | ✅ |
 | 3B | Mock 视频任务状态机 / Content API / Growth Studio | ✅ |
 | 3C | [Seedance 视频创建、状态查询与下载](docs/ROADMAP.md#本地配置)（默认 Mock） | 离线验证通过，待真实账号联调 |
@@ -33,9 +34,10 @@ SellerOS 是一个面向 TikTok Shop 东南亚跨境卖家的多 Agent 商业智
 ## 验证
 
 ```bash
-pytest -q                 # 113 tests
+pytest -q                 # 134 tests
 ruff check .
 mypy backend apps database
+python -m scripts.benchmark --out artifacts/benchmark/report.json   # 58/58
 cd web && npm run lint && npm run build
 ```
 
