@@ -47,8 +47,10 @@ class Settings(BaseSettings):
     tiktok_shop_endpoints_file: Path = Path("config/tiktok_shop_endpoints.yaml")
 
     search_provider: str = "mock"
+    tavily_api_key: str = ""
+    tavily_base_url: str = "https://api.tavily.com"
     bocha_api_key: str = ""
-    bocha_base_url: str = "https://api.bochaai.com"
+    bocha_base_url: str = "https://api.bocha.cn"
 
     notification_provider: str = "mock"
     feishu_webhook_url: str = ""
