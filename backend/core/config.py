@@ -53,6 +53,15 @@ class Settings(BaseSettings):
     reports_config_file: Path = Path("config/reports.yaml")
     dashboard_base_url: str = "http://localhost:3000"
 
+    video_provider: str = "mock"
+    seedance_api_key: str = Field(default="", repr=False)
+    seedance_model: str = ""
+    seedance_base_url: str = "https://ark.cn-beijing.volces.com/api/v3"
+    seedance_create_path: str = "/contents/generations/tasks"
+    seedance_query_path: str = "/contents/generations/tasks/{id}"
+    seedance_poll_seconds: float = Field(default=5, ge=1, le=60)
+    seedance_timeout_seconds: int = Field(default=1800, ge=1, le=86400)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
