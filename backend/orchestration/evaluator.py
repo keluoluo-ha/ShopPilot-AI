@@ -42,6 +42,7 @@ def evaluate_rules(
 ) -> EvaluationResult:
     issues: list[str] = []
     missing: list[str] = []
+    data_gaps: list[str] = []
 
     failed = [key for key, r in results.items() if r.get("status") != "completed"]
     if failed:
@@ -51,7 +52,6 @@ def evaluate_rules(
             missing.append(task)
             issues.append(f"Critical task missing: {task}")
 
-    totals: dict[str, Decimal] = {}
     findings = 0
     grounded = 0
     currency_mismatch = False
@@ -64,7 +64,14 @@ def evaluate_rules(
             if not _is_numeric(value):
                 issues.append(f"Task {key}: metric {name} is not numeric ({value!r})")
                 continue
-            totals[name] = totals.get(name, Decimal(0)) + Decimal(str(value))
+        if task_agent.get(key) == "finance":
+            details = result.get("finance") or {}
+            data_gaps.extend(f"{key}.{field}" for field in details.get("unavailable", {}))
+            if (metrics or details.get("products")) and (
+                not details.get("evidence_refs") or details.get("currency") in (None, "unavailable")
+            ):
+                missing.append(f"{key}.evidence")
+                issues.append(f"Task {key}: financial data without evidence or currency")
         for finding in result.get("findings") or []:
             findings += 1
             if finding.get("evidence_refs"):
@@ -82,16 +89,19 @@ def evaluate_rules(
     data_accuracy = 1.0 if not issues else max(0.0, 1.0 - 0.2 * len(issues))
     task_completed = not missing and not failed
     should_replan = bool(missing) or data_accuracy < MIN_DATA_ACCURACY
+    feedback = "; ".join(issues) if issues else "All deterministic checks passed."
+    if data_gaps and not issues:
+        feedback = "已检查可用数据的来源和币种。缺失项已在财务报告中标明。"
 
     return EvaluationResult(
         task_completed=task_completed,
         data_accuracy=round(data_accuracy, 2),
         evidence_score=round(evidence_score, 2),
         business_logic_valid=not currency_mismatch,
-        missing_information=missing,
+        missing_information=missing + data_gaps,
         issues=issues,
         should_replan=should_replan or evidence_score < MIN_EVIDENCE_SCORE,
-        feedback="; ".join(issues) if issues else "All deterministic checks passed.",
+        feedback=feedback,
     )
 
 

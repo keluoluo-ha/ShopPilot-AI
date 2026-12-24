@@ -328,6 +328,92 @@ SEEDANCE_MODEL=替换为已开通的文生视频模型ID
 
 ---
 
+## Phase 3D：Growth Studio 完整前端闭环（2026-12-20）
+
+### 目标
+
+把内容方案生成、多 Agent 协同可视化和视频渲染整合成一个可演示页面，并保证切换页面后工作流与视频任务状态不丢失。
+
+### 实现内容
+
+- 新增 `web/src/lib/growth-store.tsx`：以 `WorkflowProvider` 为执行状态源，使用 `localStorage` 持久化 Growth Studio 的商品、时长、目标、工作流 ID 和视频任务 ID。
+- 新增 `web/src/lib/growth.ts`：从 workflow trace/report 中稳健提取爆款节奏、脚本、分镜、达人角度和广告角度。
+- 重做 `/content`（Growth Studio）页面：
+  - 左侧输入商品 ID、视频时长和创作目标，调用现有 `/workflows` 生成完整内容方案。
+  - 展示 Planner 任务 DAG、Content/Influencer/Ads Agent 实时状态、爆款结构拆解。
+  - 展示脚本文本、分镜表、达人合作角度、广告素材和最终评估报告。
+  - 将生成结果提交到现有 `/content/jobs`，展示视频任务状态、事件时间和历史任务。
+- 在根 `Providers` 中接入 `GrowthStudioProvider`，使 Growth Studio 状态跨页面保留。
+
+### 验收结果
+
+- [x] `npm run lint` 通过。
+- [x] `npx tsc --noEmit` 通过。
+- [x] `npm run build` 通过，`/content` 正常生成。
+- [x] 后端 `pytest -q` 156 passed，`ruff check .` 与 `mypy` 通过。
+- [x] 未新增后端接口；复用现有 workflow/content API。
+
+---
+
+## Phase 3E：Benchmark 与验收（2026-12-21）
+
+### 目标
+
+把 Phase 3 内容生成的质量、证据和端到端行为纳入确定性 Benchmark，完成 Growth & Content 阶段验收。
+
+### 实现内容
+
+- 在 `backend/evaluation/models.py` 新增 `ContentQualityExpectation`，并为 `Check` 增加 `category`，使内容质量检查可单独归档与统计。
+- 在 `backend/evaluation/harness.py` 加入内容质量检查：
+  - 脚本必须包含 hook、卖点、场景和 CTA。
+  - 分镜至少 4 个镜头。
+  - Content / Influencer / Ads 的 findings 必须带可信来源与 evidence refs。
+  - 禁止出现“保证销量”“保证 ROAS”“粉丝数 100 万”等虚构或承诺性声明。
+- 在 `backend/evaluation/cases.py` 新增 `bm-059`，并给 `bm-055` 增加内容质量断言。
+- 新增 `tests/unit/test_phase3e_acceptance.py`：
+  - 校验真实 Supervisor 图会为 Content / Influencer / Ads 发出 `task_started`、`task_finished`、`evaluated`、`report_ready` 事件。
+  - 校验 Mock 视频任务完整流转 `queued → rendering → completed`，且 SSE 事件可回放。
+- 归档报告：`artifacts/benchmark/report_phase3e_final.json` 与 `.md`。
+
+### 验收结果
+
+- [x] Benchmark：59/59 通过，内容生成分类 5/5。
+- [x] 全量测试：`pytest -q` 156 passed。
+- [x] `ruff check .` 与 `mypy backend apps database` 通过。
+- [x] Growth Studio 前端 lint、类型检查与生产构建通过。
+- [x] Phase 3A–3E 全部完成，Growth & Content 阶段验收通过。
+
+---
+
+## Phase 4：Finance-only Read-only（2026-12-24）
+
+### 目标
+
+在不实现 Customer Agent、Operations Agent 扩展、ERP / WMS Adapter、受控执行层或 HITL 写动作审批的前提下，补齐只读财务分析与验收闭环。
+
+### 实现内容
+
+- 新增 `finance` Agent、只读财务工具与财务报告输出，全部限定为 L0。
+- `/finance` 页面展示结算概览、费用与毛利缺口、退款成本、现金流风险和财务报告。
+- 明确 `unavailable`：未拆分费用、缺少商品进货成本、缺少平台结算单和回款记录时绝不推算或编造金额。
+- 未新增 `/customers`、`/operations`、`/approvals`、`/automations`、`/audit` 页面，也未引入写动作执行链路。
+
+### 验收结果
+
+- [x] Benchmark 新增 `finance_analysis` 分类与 4 条用例（`bm-060`–`bm-063`），总计 63/63 通过。
+- [x] `tests/unit/test_phase4e_acceptance.py` 校验财务只读约束、工具权限与 SSE 可见性。
+- [x] `pytest tests/unit -q` 184 passed；全量 `pytest -q` 192 passed、17 项集成测试因本机 Docker PostgreSQL 未启动而报错。
+- [x] `ruff check .` 与 `mypy backend apps database` 通过。
+- [x] 前端 `npm run lint`、`npx tsc --noEmit`、`npm run build` 通过，`/finance` 正常生成。
+- [x] 归档报告：`artifacts/benchmark/report_phase4_final.json` 与 `.md`。
+
+### 当前边界
+
+- 所有财务输出仅基于 Demo / 数据库中的订单日指标；平台账单、费用明细、商品进货成本与回款流水缺失时标为 `unavailable`。
+- 不提供自动改价、补货、发券、ERP 写入或客户触达能力；HITL Approval 与受控执行层继续暂缓。
+
+---
+
 ## 里程碑
 
 | 里程碑 | 定义 | 演示 |

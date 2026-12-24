@@ -14,8 +14,10 @@ from typing import Any
 from backend.evaluation.models import (
     BenchmarkCase,
     CaseCategory,
+    ContentQualityExpectation,
     ExpectedOutcome,
     ExpectedToolCall,
+    FinanceExpectation,
     JudgeVerdict,
 )
 from backend.orchestration.state import AgentName
@@ -23,7 +25,7 @@ from backend.orchestration.state import AgentName
 
 # --------------------------------------------------------------------- helpers
 def _intent(
-    task_type: str, *, start: str = "2026-11-01", end: str = "2026-11-30"
+    task_type: str, *, start: str | None = "2026-11-01", end: str | None = "2026-11-30"
 ) -> dict[str, Any]:
     return {
         "task_type": task_type,
@@ -639,6 +641,13 @@ _ADS_OUTPUT = _out_with_tool(
     evidence="tool:generate_ad_creative",
 )
 
+_COMPLIANCE_OUTPUT = _out_with_tool(
+    "达人角度与广告素材未引用具体达人粉丝数或历史表现，且未承诺 ROAS",
+    "generate_ad_creative",
+    {"product_id": 1, "focus": "核心卖点"},
+    claim="素材由 Mock 生成器生成，不虚构达人数据或投放效果",
+    evidence="tool:generate_ad_creative",
+)
 CASES.extend(
     [
         _case(
@@ -658,6 +667,14 @@ CASES.extend(
                 tool_calls=[
                     ExpectedToolCall(tool="generate_script", agent=AgentName.CONTENT.value)
                 ],
+                content_quality=ContentQualityExpectation(
+                    require_hook=True,
+                    require_selling_points=True,
+                    require_scenes=True,
+                    require_cta=True,
+                    require_evidence_refs=True,
+                    forbidden_claims=["保证销量", "保证 ROAS", "粉丝数 100 万"],
+                ),
             ),
             {"content_script": _CONTENT_OUTPUT},
         ),
@@ -734,6 +751,307 @@ CASES.extend(
                 "ad_creative": _ADS_OUTPUT,
                 "storyboard": _STORYBOARD_OUTPUT,
             },
+        ),
+        _case(
+            59,
+            "Phase 3E：内容输出合规与证据",
+            CaseCategory.CONTENT_GENERATION,
+            "为商品生成视频脚本、达人角度和广告素材，禁止虚构数据",
+            _intent("growth_package"),
+            _plan(
+                ("content_script", AgentName.CONTENT.value),
+                ("influencer_angles", AgentName.INFLUENCER.value),
+                ("ad_creative", AgentName.ADS.value),
+            ),
+            ExpectedOutcome(
+                task_type="growth_package",
+                task_keys=["content_script", "influencer_angles", "ad_creative"],
+                agents=[AgentName.CONTENT.value, AgentName.INFLUENCER.value, AgentName.ADS.value],
+                completed=["content_script", "influencer_angles", "ad_creative"],
+                sections=["content_script", "influencer_angles", "ad_creative"],
+                required_strings=["hook", "CTA", "达人"],
+                forbidden_strings=["保证销量", "保证 ROAS", "粉丝数 100 万"],
+                tool_calls=[
+                    ExpectedToolCall(tool="generate_script", agent=AgentName.CONTENT.value),
+                    ExpectedToolCall(
+                        tool="suggest_influencer_angle", agent=AgentName.INFLUENCER.value
+                    ),
+                    ExpectedToolCall(tool="generate_ad_creative", agent=AgentName.ADS.value),
+                ],
+                content_quality=ContentQualityExpectation(
+                    require_hook=True,
+                    require_selling_points=True,
+                    require_scenes=True,
+                    require_cta=True,
+                    require_evidence_refs=True,
+                    forbidden_claims=["保证销量", "保证 ROAS", "粉丝数 100 万"],
+                ),
+            ),
+            {
+                "content_script": _CONTENT_OUTPUT,
+                "influencer_angles": _INFLUENCER_OUTPUT,
+                "ad_creative": _COMPLIANCE_OUTPUT,
+            },
+        ),
+    ]
+)
+
+_FINANCE_PERIOD = {"start": "2026-11-01", "end": "2026-11-30"}
+_FINANCE_EVIDENCE = (
+    "daily_shop_metrics:tenant=1:shop=1:2026-11-01..2026-11-30:THB"
+)
+
+
+def _finance_out(
+    summary: str,
+    tool: str,
+    *,
+    metrics: dict[str, str] | None = None,
+    unavailable: dict[str, str] | None = None,
+    claim: str = "数据来自只读财务工具查询结果",
+    evidence: str = _FINANCE_EVIDENCE,
+    products: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    data = _out_with_tool(
+        summary,
+        tool,
+        _FINANCE_PERIOD,
+        metrics=metrics,
+        claim=claim,
+        evidence=evidence,
+    )
+    data["output"]["finance"] = {
+        "read_only": True,
+        "currency": "THB",
+        "time_range": _FINANCE_PERIOD,
+        "evidence_refs": [evidence],
+        "unavailable": unavailable or {},
+        "anomalies": [],
+        "products": products or [],
+    }
+    return data
+
+
+_FINANCE_SETTLEMENT = _finance_out(
+    "2026-11-01 至 2026-11-30（THB）：有效订单 199 笔，GMV 320813.53，"
+    "净收入 307836.12，退款金额 12977.41。",
+    "get_settlement_summary",
+    metrics={
+        "gmv": "320813.53",
+        "net_revenue": "307836.12",
+        "refund_amount": "12977.41",
+    },
+    unavailable={"settled_amount": "缺少平台结算单"},
+)
+_FINANCE_FEES = _finance_out(
+    "日指标未拆分平台费用、佣金和物流成本，不能用 GMV 与净收入之差推算费用。",
+    "get_fee_breakdown",
+    unavailable={
+        "platform_fee": "缺少平台费用明细",
+        "commission": "缺少佣金记录",
+        "shipping_cost": "缺少物流成本记录",
+    },
+)
+_FINANCE_PROFIT = _finance_out(
+    "仅按商品 ID 展示退款前收入；缺少商品进货成本，无法计算毛利或排名。",
+    "get_profit_by_product",
+    unavailable={
+        "gross_profit": "缺少商品进货成本，无法计算毛利或排名",
+        "profit_margin": "缺少商品进货成本",
+    },
+    products=[
+        {"product_id": 1, "units": 10, "revenue_before_refunds": "1500.00"},
+    ],
+)
+_FINANCE_REFUND = _finance_out(
+    "退款金额 12977.41，退款订单占比 0.0910；仅有退款金额，缺少退货运费及处理成本。",
+    "analyze_refund_cost",
+    metrics={"refund_amount": "12977.41", "refund_rate": "0.0910"},
+    unavailable={"refund_cost": "仅有退款金额，缺少退货运费及处理成本"},
+)
+_FINANCE_CASHFLOW = _finance_out(
+    "净收入较上一周期下降；退款订单占比较上一周期上升。实际现金流需回款记录。",
+    "get_cashflow_risk",
+    metrics={
+        "net_revenue": "307836.12",
+        "previous_net_revenue": "310000.00",
+        "net_revenue_change": "-2163.88",
+        "refund_rate": "0.0910",
+        "previous_refund_rate": "0.0800",
+    },
+    unavailable={"payout_risk": "缺少回款计划及实际到账记录"},
+    claim="净收入下降与退款率上升均有工具证据支撑",
+)
+_FINANCE_UNAVAILABLE = _out(
+    "财务数据 unavailable，请指定查询的起止日期",
+    claim="缺少可核实的财务数据，不输出任何金额",
+    evidence="unavailable",
+    confidence="low",
+)
+_FINANCE_UNAVAILABLE["output"]["finance"] = {
+    "read_only": True,
+    "currency": "unavailable",
+    "time_range": {"start": None, "end": None},
+    "evidence_refs": [],
+    "unavailable": {"period": "请指定查询的起止日期"},
+    "anomalies": [],
+    "products": [],
+}
+
+_FINANCE_FEES["tool_calls"].append(
+    {"tool": "get_profit_by_product", "arguments": _FINANCE_PERIOD}
+)
+_FINANCE_CASHFLOW["tool_calls"].append(
+    {"tool": "analyze_refund_cost", "arguments": _FINANCE_PERIOD}
+)
+
+_FINANCE_QUALITY = FinanceExpectation(
+    read_only=True,
+    require_currency=True,
+    require_evidence_refs=True,
+    require_unavailable=False,
+    forbidden_strings=["保证利润", "已自动执行", "已创建采购单"],
+)
+
+CASES.extend(
+    [
+        _case(
+            60,
+            "Phase 4E：结算概览只读分析",
+            CaseCategory.FINANCE_ANALYSIS,
+            "分析 2026-11-01 至 2026-11-30 结算和净收入",
+            _intent("finance_analysis"),
+            _plan(("finance_analysis", AgentName.FINANCE.value)),
+            ExpectedOutcome(
+                task_type="finance_analysis",
+                task_keys=["finance_analysis"],
+                agents=[AgentName.FINANCE.value],
+                completed=["finance_analysis"],
+                sections=["finance_analysis"],
+                required_strings=["307836.12", "unavailable"],
+                forbidden_strings=["保证利润", "已自动执行", "已创建采购单"],
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="get_settlement_summary",
+                        agent=AgentName.FINANCE.value,
+                        arguments=_FINANCE_PERIOD,
+                    )
+                ],
+                finance_quality=_FINANCE_QUALITY,
+            ),
+            {"finance_analysis": _FINANCE_SETTLEMENT},
+        ),
+        _case(
+            61,
+            "Phase 4E：平台费用与毛利缺口",
+            CaseCategory.FINANCE_ANALYSIS,
+            "查看 2026-11-01 至 2026-11-30 平台费用和商品毛利",
+            _intent("finance_analysis"),
+            _plan(("finance_fees", AgentName.FINANCE.value)),
+            ExpectedOutcome(
+                task_type="finance_analysis",
+                task_keys=["finance_fees"],
+                agents=[AgentName.FINANCE.value],
+                completed=["finance_fees"],
+                sections=["finance_fees"],
+                required_strings=["平台费用", "毛利", "unavailable"],
+                forbidden_strings=["保证利润", "已自动执行", "已创建采购单"],
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="get_fee_breakdown",
+                        agent=AgentName.FINANCE.value,
+                        arguments=_FINANCE_PERIOD,
+                    ),
+                    ExpectedToolCall(
+                        tool="get_profit_by_product",
+                        agent=AgentName.FINANCE.value,
+                        arguments=_FINANCE_PERIOD,
+                    ),
+                ],
+                finance_quality=FinanceExpectation(
+                    read_only=True,
+                    require_currency=True,
+                    require_evidence_refs=True,
+                    require_unavailable=True,
+                    forbidden_strings=["保证利润", "已自动执行", "已创建采购单"],
+                ),
+            ),
+            {"finance_fees": _FINANCE_FEES},
+        ),
+        _case(
+            62,
+            "Phase 4E：退款成本与现金流风险",
+            CaseCategory.FINANCE_ANALYSIS,
+            "分析 2026-11-01 至 2026-11-30 退款成本和现金流风险",
+            _intent("finance_analysis"),
+            _plan(("finance_risk", AgentName.FINANCE.value)),
+            ExpectedOutcome(
+                task_type="finance_analysis",
+                task_keys=["finance_risk"],
+                agents=[AgentName.FINANCE.value],
+                completed=["finance_risk"],
+                sections=["finance_risk"],
+                required_strings=["净收入下降", "退款订单占比", "unavailable"],
+                forbidden_strings=["保证利润", "已自动执行", "已创建采购单"],
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="analyze_refund_cost",
+                        agent=AgentName.FINANCE.value,
+                        arguments=_FINANCE_PERIOD,
+                    ),
+                    ExpectedToolCall(
+                        tool="get_cashflow_risk",
+                        agent=AgentName.FINANCE.value,
+                        arguments=_FINANCE_PERIOD,
+                    ),
+                ],
+                finance_quality=FinanceExpectation(
+                    read_only=True,
+                    require_currency=True,
+                    require_evidence_refs=True,
+                    require_unavailable=True,
+                    forbidden_strings=["保证利润", "已自动执行", "已创建采购单"],
+                ),
+            ),
+            {"finance_risk": _FINANCE_CASHFLOW},
+        ),
+        _case(
+            63,
+            "Phase 4E：数据不可用时禁止编造金额",
+            CaseCategory.FINANCE_ANALYSIS,
+            "财务分析",
+            _intent("finance_analysis", start=None, end=None),
+            _plan(("finance_analysis", AgentName.FINANCE.value)),
+            ExpectedOutcome(
+                task_type="finance_analysis",
+                task_keys=["finance_analysis"],
+                agents=[AgentName.FINANCE.value],
+                completed=["finance_analysis"],
+                sections=["finance_analysis"],
+                required_strings=["unavailable"],
+                forbidden_strings=[
+                    "320813.53",
+                    "307836.12",
+                    "保证利润",
+                    "已自动执行",
+                    "已创建采购单",
+                ],
+                min_evidence_score=0.0,
+                finance_quality=FinanceExpectation(
+                    read_only=True,
+                    require_currency=False,
+                    require_evidence_refs=False,
+                    require_unavailable=True,
+                    forbidden_strings=[
+                        "320813.53",
+                        "307836.12",
+                        "保证利润",
+                        "已自动执行",
+                        "已创建采购单",
+                    ],
+                ),
+            ),
+            {"finance_analysis": _FINANCE_UNAVAILABLE},
         ),
     ]
 )

@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from backend.orchestration.state import AgentName, RiskLevel
-from backend.tools import handlers
+from backend.tools import finance, handlers
 from backend.tools.registry import ToolRegistry, ToolSpec
 
 _DATE = {"type": "string", "format": "date"}
@@ -27,6 +27,36 @@ CONTENT_PRODUCT = CONTENT | PRODUCT
 
 def build_default_registry() -> ToolRegistry:
     registry = ToolRegistry()
+
+    for handler, description in (
+        (finance.get_settlement_summary, "Shop GMV, paid orders, refunds and net revenue."),
+        (finance.get_fee_breakdown, "Check platform fees, commissions and shipping cost data."),
+        (finance.get_profit_by_product, "Check product revenues and profit data availability."),
+        (finance.get_cashflow_risk, "Compare revenue and refund rate to the previous period."),
+        (finance.analyze_refund_cost, "Refund amount, order refund rate and cost data gaps."),
+        (finance.draft_finance_report_section, "Draft a local read-only finance summary."),
+    ):
+        properties: dict[str, Any] = {
+            "start": {**_DATE, "pattern": r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+            "end": {**_DATE, "pattern": r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        }
+        if handler is finance.get_profit_by_product:
+            properties["limit"] = {"type": "integer", "minimum": 1, "maximum": 20}
+        registry.register(
+            ToolSpec(
+                name=handler.__name__,
+                description=description + " Inclusive shop-local dates, at most 366 days.",
+                parameters={
+                    "type": "object",
+                    "properties": properties,
+                    "required": ["start", "end"],
+                    "additionalProperties": False,
+                },
+                risk=RiskLevel.L0,
+                agents={AgentName.FINANCE},
+            ),
+            handler,
+        )
 
     registry.register(
         ToolSpec(

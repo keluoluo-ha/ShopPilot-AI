@@ -18,6 +18,7 @@ export interface TaskView {
 
 export interface AnalystExchange {
   question: string;
+  shopId?: number;
   workflowId?: string;
   status: string;
   replanCount: number;
@@ -36,10 +37,14 @@ export interface WorkspaceView {
   error: string | null;
 }
 
+export type FinanceFilter = { shop?: number; range?: [string, string] };
+
 interface WorkflowStore {
+  financeFilter: FinanceFilter;
+  setFinanceFilter: (filter: FinanceFilter) => void;
   exchanges: AnalystExchange[];
   busy: boolean;
-  startQuery: (question: string, shopId: number, currency: string) => Promise<void>;
+  startQuery: (question: string, shopId: number, currency: string, market?: string) => Promise<void>;
   workspace: WorkspaceView | null;
   openWorkflow: (workflowId: string) => Promise<void>;
   refreshWorkspace: () => Promise<void>;
@@ -54,6 +59,7 @@ export function useWorkflowStore(): WorkflowStore {
 }
 
 export function WorkflowProvider({ children }: { children: React.ReactNode }) {
+  const [financeFilter, setFinanceFilter] = useState<FinanceFilter>({});
   const [exchanges, setExchanges] = useState<AnalystExchange[]>([]);
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null);
   const streams = useRef(new Map<string, AbortController>());
@@ -146,17 +152,18 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
   );
 
   const startQuery = useCallback(
-    async (question: string, shopId: number, currency: string) => {
+    async (question: string, shopId: number, currency: string, market = "TH") => {
       try {
         const started = await api.startWorkflow({
           query: question,
           shop_id: shopId,
-          market: "TH",
+          market,
           currency,
         });
         setExchanges((prev) => [
           {
             question,
+            shopId,
             workflowId: started.workflow_id,
             status: "running",
             replanCount: 0,
@@ -171,6 +178,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
         setExchanges((prev) => [
           {
             question,
+            shopId,
             status: "failed",
             replanCount: 0,
             tasks: [],
@@ -252,7 +260,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <WorkflowContext.Provider
-      value={{ exchanges, busy, startQuery, workspace, openWorkflow, refreshWorkspace }}
+      value={{ exchanges, busy, startQuery, workspace, openWorkflow, refreshWorkspace, financeFilter, setFinanceFilter }}
     >
       {children}
     </WorkflowContext.Provider>

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from backend.evaluation.models import (
     BenchmarkCase,
     BenchmarkSummary,
+    CaseCategory,
     CaseResult,
     Check,
     JudgeScore,
@@ -25,7 +26,8 @@ from backend.services.model_router.providers.base import (
     ToolCall,
     Usage,
 )
-from backend.tools.gateway import ToolGateway
+from backend.tools.catalog import build_default_registry
+from backend.tools.gateway import ToolCallRecord, ToolGateway
 
 
 class ScriptedRouter:
@@ -147,24 +149,38 @@ class FakeRunnerFactory:
 
     def __init__(self, outputs: dict[str, dict[str, Any]]) -> None:
         self.outputs = outputs
+        self.audit: list[Any] = []
 
     def __call__(self, agent: AgentName, context: Any) -> Any:
         outputs = self.outputs
+        audit = self.audit
 
         class Runner:
             async def run(self, task: Any) -> Any:
                 from backend.orchestration.state import AgentOutput, Finding
 
                 data = outputs.get(task.task_key, {})
+                spec = data.get("output", data)
+                for call in data.get("tool_calls", []):
+                    audit.append(
+                        ToolCallRecord(
+                            tool_name=call["tool"],
+                            agent=agent.value,
+                            task_key=task.task_key,
+                            arguments=call.get("arguments", {}),
+                            status="ok",
+                        )
+                    )
                 return AgentOutput(
                     task_key=task.task_key,
                     agent=agent,
-                    status=data.get("status", "completed"),
-                    summary=data.get("summary", f"{task.task_key} completed"),
-                    findings=[Finding(**f) for f in data.get("findings", [])],
-                    metrics=data.get("metrics", {}),
-                    recommendations=data.get("recommendations", []),
-                    confidence=data.get("confidence", "medium"),
+                    status=spec.get("status", "completed"),
+                    summary=spec.get("summary", f"{task.task_key} completed"),
+                    findings=[Finding(**f) for f in spec.get("findings", [])],
+                    metrics=spec.get("metrics", {}),
+                    recommendations=spec.get("recommendations", []),
+                    confidence=spec.get("confidence", "medium"),
+                    finance=spec.get("finance"),
                 )
 
         return Runner()
@@ -179,8 +195,26 @@ class CaseCheckEngine:
         self.audit = audit
         self.checks: list[Check] = []
 
-    def add(self, name: str, passed: bool, expected: Any = None, actual: Any = None) -> None:
-        self.checks.append(Check(name=name, passed=bool(passed), expected=expected, actual=actual))
+    def add(
+        self,
+        name: str,
+        passed: bool,
+        expected: Any = None,
+        actual: Any = None,
+        *,
+        category: str = "general",
+        detail: str = "",
+    ) -> None:
+        self.checks.append(
+            Check(
+                name=name,
+                passed=bool(passed),
+                expected=expected,
+                actual=actual,
+                category=category,
+                detail=detail,
+            )
+        )
 
     def run(self) -> list[Check]:
         expected = self.case.expected
@@ -267,7 +301,205 @@ class CaseCheckEngine:
             f"<={expected.max_replans}",
             state.get("replan_count", 0),
         )
+        if expected.content_quality:
+            self._check_content_quality(expected.content_quality, report)
+        if expected.finance_quality:
+            self._check_finance_quality(expected.finance_quality, report)
         return self.checks
+
+    @staticmethod
+    def _finance_details(section: dict[str, Any]) -> dict[str, Any] | None:
+        """Read finance details whether the report flattens them or nests them."""
+        details = section.get("finance")
+        if isinstance(details, dict):
+            return details
+        keys = ("read_only", "currency", "time_range", "evidence_refs", "unavailable")
+        if any(key in section for key in keys):
+            return {
+                "read_only": section.get("read_only", False),
+                "currency": section.get("currency", "unavailable"),
+                "time_range": section.get("time_range", {}),
+                "evidence_refs": section.get("evidence_refs", []),
+                "unavailable": section.get("unavailable", {}),
+            }
+        return None
+
+    def _check_finance_quality(
+        self, rule: Any, report: dict[str, Any]
+    ) -> None:
+        """Apply Phase 4E deterministic read-only finance checks."""
+        sections = [
+            s
+            for s in report.get("sections") or []
+            if str(s.get("agent", "")).lower() == "finance"
+        ]
+        blob = json.dumps(report, ensure_ascii=False)
+
+        if rule.read_only:
+            denied = [
+                r.as_dict()
+                for r in self.audit
+                if str(r.status) in {"needs_approval", "pending", "executing"}
+            ]
+            self.add(
+                "finance.read_only",
+                not denied,
+                "no approval or execution audit records",
+                denied,
+                category="finance_quality",
+            )
+        if not rule.allow_write_tools:
+            finance_tools = {
+                spec.spec.name
+                for spec in build_default_registry().for_agent(AgentName.FINANCE)
+            }
+            unexpected = [
+                r.as_dict()
+                for r in self.audit
+                if str(r.agent) == "finance"
+                and r.tool_name not in finance_tools
+            ]
+            self.add(
+                "finance.tool_scope",
+                not unexpected,
+                sorted(finance_tools),
+                unexpected,
+                category="finance_quality",
+            )
+        if rule.require_currency:
+            currencies: set[str] = set()
+            for section in sections:
+                details = self._finance_details(section)
+                if details is None:
+                    continue
+                currencies.add(str(details.get("currency", "unavailable")))
+            self.add(
+                "finance.currency",
+                bool(currencies) and currencies != {"unavailable"},
+                "verified currency from tool data",
+                sorted(currencies),
+                category="finance_quality",
+            )
+        if rule.require_evidence_refs:
+            findings = [f for s in sections for f in (s.get("findings") or [])]
+            grounded = [
+                f
+                for f in findings
+                if isinstance(f, dict)
+                and f.get("evidence_refs")
+                and str(f.get("source_type", "model")) in {"tool", "metric", "db"}
+            ]
+            self.add(
+                "finance.evidence_refs",
+                bool(grounded) and len(grounded) == len(findings),
+                f"all {len(findings)} findings grounded",
+                f"{len(grounded)}/{len(findings)} grounded",
+                category="finance_quality",
+            )
+        if rule.require_unavailable:
+            gaps: set[str] = set()
+            for section in sections:
+                details = self._finance_details(section)
+                if details is not None:
+                    gaps.update((details.get("unavailable") or {}).keys())
+            self.add(
+                "finance.unavailable",
+                bool(gaps),
+                "explicit unavailable gaps",
+                sorted(gaps),
+                category="finance_quality",
+            )
+        for text in rule.forbidden_strings:
+            self.add(
+                f"finance.excludes:{text}",
+                text.lower() not in blob.lower(),
+                False,
+                text.lower() in blob.lower(),
+                category="finance_quality",
+            )
+
+    def _check_content_quality(
+        self, rule: Any, report: dict[str, Any]
+    ) -> None:
+        """Apply Phase 3E deterministic creative-output checks."""
+        sections = report.get("sections") or []
+        content_text = " ".join(
+            str(s.get("summary", ""))
+            for s in sections
+            if str(s.get("agent", "")).lower() == "content"
+        )
+        scene_count = 0
+        for section in sections:
+            for finding in section.get("findings", []) or []:
+                claim = str(finding.get("claim", ""))
+                scene_count += len(
+                    [token for token in ("场景", "分镜", "镜头") if token in claim]
+                )
+                for key, value in (section.get("metrics") or {}).items():
+                    if "scene" in str(key).lower() or "story" in str(key).lower():
+                        try:
+                            scene_count = max(scene_count, int(value))
+                        except (TypeError, ValueError):
+                            pass
+        for key, present in (
+            ("hook", rule.require_hook),
+            ("selling_points", rule.require_selling_points),
+            ("scenes", rule.require_scenes),
+            ("cta", rule.require_cta),
+        ):
+            if not present:
+                continue
+            aliases = {
+                "hook": ("hook", "钩子"),
+                "selling_points": ("selling", "卖点", "selling point"),
+                "scenes": ("scene", "分镜", "镜头"),
+                "cta": ("cta", "行动号召"),
+            }[key]
+            self.add(
+                f"content.{key}",
+                any(alias.lower() in content_text.lower() for alias in aliases),
+                aliases,
+                content_text[:240],
+                category="content_quality",
+            )
+        if rule.min_scenes:
+            self.add(
+                "content.min_scenes",
+                scene_count >= rule.min_scenes,
+                f">={rule.min_scenes}",
+                scene_count,
+                category="content_quality",
+            )
+        if rule.require_evidence_refs:
+            creative_sections = [
+                s
+                for s in sections
+                if str(s.get("agent", "")).lower() in {"content", "influencer", "ads"}
+            ]
+            findings = [f for s in creative_sections for f in (s.get("findings") or [])]
+            grounded = [
+                f
+                for f in findings
+                if isinstance(f, dict)
+                and f.get("evidence_refs")
+                and str(f.get("source_type", "model")) in {"tool", "metric", "db", "web"}
+            ]
+            self.add(
+                "content.evidence_refs",
+                bool(grounded) and len(grounded) == len(findings),
+                f"all {len(findings)} findings grounded",
+                f"{len(grounded)}/{len(findings)} grounded",
+                category="content_quality",
+            )
+        blob = json.dumps(report, ensure_ascii=False)
+        for claim in rule.forbidden_claims:
+            self.add(
+                f"content.excludes:{claim}",
+                claim.lower() not in blob.lower(),
+                False,
+                claim.lower() in blob.lower(),
+                category="content_quality",
+            )
 
 
 def _find_metric(results: dict[str, Any], name: str) -> float | None:
@@ -295,11 +527,16 @@ async def run_case(case: BenchmarkCase) -> CaseResult:
     router = ScriptedRouter(case)
     audit: list[Any] = []
     gateway = ToolGateway(build_benchmark_registry(), audit_sink=audit)
+    runner_factory = None
+    if case.category == CaseCategory.FINANCE_ANALYSIS:
+        runner_factory = FakeRunnerFactory(case.agent_outputs)
+        audit = runner_factory.audit
+        gateway = ToolGateway(build_benchmark_registry(), audit_sink=audit)
     runtime = GraphRuntime(
         router=router,  # type: ignore[arg-type]
         gateway=gateway,
         session=None,  # type: ignore[arg-type]
-        runner_factory=None,
+        runner_factory=runner_factory,
         judge_enabled=True,
         max_replans=2,
     )

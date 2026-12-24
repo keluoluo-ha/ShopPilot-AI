@@ -19,20 +19,22 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import structlog
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.agents import available_agents, build_agent_runner
-from backend.agents.supervisor.planner import PLANNER_PROMPT, PlanSchema, parse_plan
+from backend.agents.supervisor.planner import PLANNER_PROMPT, PlannedTask, PlanSchema, parse_plan
 from backend.orchestration.dag import ready_tasks, validate_dag
 from backend.orchestration.evaluator import evaluate_rules, evaluate_with_judge
 from backend.orchestration.state import (
@@ -49,11 +51,20 @@ from backend.services.model_router.providers.base import Message
 from backend.services.model_router.router import ModelRouter
 from backend.tools.gateway import ToolGateway
 from backend.tools.registry import ToolContext
+from database.models.identity import Shop
 
 logger = structlog.get_logger(__name__)
 
 MAX_REPLANS = 2
 MAX_CONCURRENT_TASKS = 4
+
+_FINANCE_TERMS = re.compile(
+    r"财务异常|财务|结算|手续费|达人佣金|佣金|广告费|费用|退款成本|物流成本|物流费|毛利|利润|"
+    r"现金流|回款|平台费|收入|营收"
+    r"|\b(?:finance|financial|settlements?|fees?|commissions?|revenue|income|"
+    r"cash[\s-]?flows?|(?:refund|shipping|logistics)[\s-]+costs?|margins?|profits?)\b",
+    re.IGNORECASE | re.ASCII,
+)
 
 # ----------------------------------------------------------------------- runtime
 EventSink = Callable[[str, dict[str, Any]], Awaitable[None]]
@@ -107,6 +118,10 @@ def _sync_dag(state: SellerOSState, tasks: dict[str, TaskNode]) -> list[dict[str
 def make_nodes(
     runtime: GraphRuntime,
 ) -> dict[str, Callable[..., Awaitable[dict[str, Any]]] | Callable[..., list[Send] | str]]:
+    # The agent registry itself imports orchestration state during initialization.
+    from backend.agents import available_agents, build_agent_runner
+    from backend.agents.finance import RELATIVE_PERIOD, finance_period
+
     async def intent_parse(state: SellerOSState) -> dict[str, Any]:
         query = state.get("user_query", "")
         prompt = (
@@ -125,6 +140,22 @@ def make_nodes(
                 intent = Intent.model_validate(json.loads(reply.content[start : end + 1]))
         except Exception:  # noqa: BLE001 - heuristic fallback keeps the workflow alive
             intent = Intent(task_type="general_analysis", confidence=0.3)
+        if _FINANCE_TERMS.search(query):
+            if intent.task_type == "general_analysis":
+                intent.task_type = "finance_analysis"
+            today = None
+            if RELATIVE_PERIOD.search(query) and runtime.session is not None:
+                zone = await runtime.session.scalar(
+                    select(Shop.timezone).where(
+                        Shop.tenant_id == state["tenant_id"], Shop.id == state["shop_id"]
+                    )
+                )
+                if isinstance(zone, str):
+                    try:
+                        today = datetime.now(ZoneInfo(zone)).date()
+                    except (ValueError, ZoneInfoNotFoundError):
+                        logger.warning("finance_timezone_unavailable", shop=state["shop_id"])
+            intent.time_range = finance_period(query, intent.time_range, today)
         await runtime.emit("intent_parsed", intent.model_dump(mode="json"))
         return {"intent": intent.model_dump(mode="json"), "updated_at": _now()}
 
@@ -140,15 +171,27 @@ def make_nodes(
             f"Intent: {json.dumps(intent, ensure_ascii=False)}{feedback}"
         )
         parsed: PlanSchema | None = None
-        try:
-            reply = await runtime.router.chat(
-                "supervisor", [Message(role="user", content=prompt)], agent_name="supervisor"
-            )
-            parsed = parse_plan(reply.content)
-        except Exception:  # noqa: BLE001 - fall back to the heuristic plan
-            parsed = None
-        if parsed is None:
-            parsed = _heuristic_plan(query)
+        content_keywords = (
+            "脚本",
+            "分镜",
+            "视频",
+            "storyboard",
+            "viral",
+            "爆款",
+            "达人",
+            "influencer",
+            "广告",
+            "素材",
+        )
+        if not any(word in query.lower() for word in content_keywords):
+            try:
+                reply = await runtime.router.chat(
+                    "supervisor", [Message(role="user", content=prompt)], agent_name="supervisor"
+                )
+                parsed = parse_plan(reply.content)
+            except Exception:  # noqa: BLE001 - fall back to the heuristic plan
+                parsed = None
+        parsed = _resolve_plan(query, parsed)
         tasks = parsed.to_task_nodes()
         await runtime.emit(
             "plan_created",
@@ -226,6 +269,7 @@ def make_nodes(
                 currency=state.get("currency", ""),
                 task_key=task.task_key,
                 description=task.description,
+                user_query=state.get("user_query", ""),
                 time_range=TimeRange(
                     start=(state.get("intent") or {}).get("time_range", {}).get("start"),
                     end=(state.get("intent") or {}).get("time_range", {}).get("end"),
@@ -246,6 +290,8 @@ def make_nodes(
                     "recommendations": [r.model_dump(mode="json") for r in output.recommendations],
                     "confidence": output.confidence,
                 }
+                if output.finance is not None:
+                    artifact["finance"] = output.finance.model_dump(mode="json")
             except Exception as exc:  # noqa: BLE001 - a task never crashes the workflow
                 logger.warning("task_failed", task=task.task_key, error=str(exc))
                 status, summary, error, artifact = "failed", "", f"{type(exc).__name__}: {exc}", {}
@@ -261,7 +307,12 @@ def make_nodes(
             )
         await runtime.emit(
             "task_finished",
-            {"task_key": task.task_key, "status": ref.status, "summary": ref.summary},
+            {
+                "task_key": task.task_key,
+                "agent": task.agent.value,
+                "status": ref.status,
+                "summary": ref.summary,
+            },
         )
         return {
             "agent_results": {task.task_key: {**ref.model_dump(mode="json"), **artifact}},
@@ -300,7 +351,9 @@ def make_nodes(
             currency=state.get("currency", ""),
         )
         final = rules
-        if runtime.judge_enabled and rules.task_completed:
+        # Missing platform records cannot be recovered by model-driven replanning.
+        finance_only = bool(tasks) and all(t.agent == AgentName.FINANCE for t in tasks.values())
+        if runtime.judge_enabled and rules.task_completed and not finance_only:
             final = await evaluate_with_judge(
                 router=runtime.router,
                 query=state.get("user_query", ""),
@@ -330,6 +383,7 @@ def make_nodes(
                 "metrics": value.get("metrics", {}),
                 "recommendations": value.get("recommendations", []),
                 "confidence": value.get("confidence", "medium"),
+                **value.get("finance", {}),
             }
             for key, value in sorted(results.items())
         ]
@@ -363,6 +417,7 @@ def _minimal(state: SellerOSState) -> dict[str, Any]:
     """Only what a task needs - Send payloads are copied into every branch."""
     return {
         "workflow_id": state["workflow_id"],
+        "user_query": state.get("user_query", ""),
         "tenant_id": state["tenant_id"],
         "shop_id": state["shop_id"],
         "market": state.get("market", ""),
@@ -372,22 +427,44 @@ def _minimal(state: SellerOSState) -> dict[str, Any]:
     }
 
 
+def _finance_task(query: str, key: str = "finance_analysis") -> PlannedTask:
+    return PlannedTask(
+        task_key=key,
+        agent=AgentName.FINANCE,
+        description=f"Analyze financial metrics read-only: {query[:1500]}",
+    )
+
+
+def _resolve_plan(query: str, plan: PlanSchema | None) -> PlanSchema:
+    """Preserve planned tasks and dependencies if a mixed request omitted Finance."""
+    if plan is None:
+        return _heuristic_plan(query)
+    if not _FINANCE_TERMS.search(query) or any(t.agent == AgentName.FINANCE for t in plan.tasks):
+        return plan
+
+    keys = {t.task_key for t in plan.tasks}
+    key = "finance_analysis"
+    suffix = 2
+    while key in keys:
+        key = f"finance_analysis_{suffix}"
+        suffix += 1
+    plan.tasks.append(_finance_task(query, key))
+    return plan
+
+
 def _heuristic_plan(query: str) -> PlanSchema:
     """Keyword fallback so a planner outage degrades instead of failing."""
-    lowered = query.lower()
-    tasks: list[dict[str, Any]] = []
+    # Match entire phrases first: shipping costs do not request a shipping check.
+    lowered, finance_matches = _FINANCE_TERMS.subn(" ", query.lower())
+    tasks: list[PlannedTask] = []
 
     def add(key: str, agent: str, description: str) -> None:
-        tasks.append(
-            {"task_key": key, "agent": agent, "description": description, "dependencies": []}
-        )
+        tasks.append(PlannedTask(task_key=key, agent=AgentName(agent), description=description))
 
-    if any(
-        w in lowered for w in ("gmv", "销售", "营收", "订单", "trend", "趋势", "anomaly", "异常")
-    ):
+    if any(w in lowered for w in ("gmv", "销售", "订单", "trend", "趋势", "anomaly", "异常")):
         add("shop_metrics", "analytics", "Analyze shop GMV, orders and anomalies.")
-    if any(w in lowered for w in ("product", "商品", "sku", "库存", "stock", "margin", "利润")):
-        add("product_analysis", "product", "Rank products and check stock/margin risk.")
+    if any(w in lowered for w in ("product", "商品", "sku", "库存", "stock")):
+        add("product_analysis", "product", "Rank products and check stock risk.")
     if any(
         w in lowered for w in ("market", "市场", "competitor", "竞品", "trend", "趋势", "category")
     ):
@@ -422,9 +499,11 @@ def _heuristic_plan(query: str) -> PlanSchema:
         add("influencer_angles", "influencer", f"Suggest creator types and angles: {query[:1500]}")
     if any(w in lowered for w in ("广告", "ads", "ad creative", "素材", "标题")):
         add("ad_creative", "ads", f"Generate mock ad creative, hooks and risks: {query[:1500]}")
+    if finance_matches:
+        tasks.append(_finance_task(query))
     if not tasks:
         add("shop_metrics", "analytics", "General shop performance overview.")
-    return PlanSchema.model_validate({"reasoning": "heuristic fallback", "tasks": tasks})
+    return PlanSchema(reasoning="heuristic fallback", tasks=tasks)
 
 
 # ------------------------------------------------------------------------ graph

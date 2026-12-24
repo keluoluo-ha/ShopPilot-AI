@@ -15,8 +15,10 @@ import {
   Tag,
   Typography,
 } from "antd";
+import Link from "next/link";
 import { useState } from "react";
 
+import { FinanceReport } from "@/components/finance-report";
 import type { TraceEvent } from "@/lib/types";
 import type { AnalystExchange, TaskView } from "@/lib/workflow-store";
 import { useWorkflowStore } from "@/lib/workflow-store";
@@ -90,6 +92,7 @@ function AgentStatus({ tasks }: { tasks: TaskView[] }) {
 }
 
 function ExchangeCard({ exchange }: { exchange: AnalystExchange }) {
+  const { openWorkflow } = useWorkflowStore();
   return (
     <Card
       style={{ marginBottom: 12 }}
@@ -104,7 +107,12 @@ function ExchangeCard({ exchange }: { exchange: AnalystExchange }) {
       {exchange.workflowId && (
         <Descriptions size="small" column={3} style={{ marginBottom: 12 }}>
           <Descriptions.Item label="Workflow">
-            <Typography.Text code>{exchange.workflowId}</Typography.Text>
+            <Space wrap>
+              <Typography.Text code>{exchange.workflowId}</Typography.Text>
+              <Link href="/workspace" onClick={() => void openWorkflow(exchange.workflowId!)}>
+                查看运行过程
+              </Link>
+            </Space>
           </Descriptions.Item>
           <Descriptions.Item label="状态">
             <Badge
@@ -161,8 +169,12 @@ function ExchangeCard({ exchange }: { exchange: AnalystExchange }) {
             </Space>
           }
         >
-          <Typography.Paragraph>{section.summary}</Typography.Paragraph>
-          {section.findings.length > 0 && (
+          {section.agent === "finance" && section.read_only ? (
+            <FinanceReport section={section} />
+          ) : (
+            <Typography.Paragraph>{section.summary}</Typography.Paragraph>
+          )}
+          {!section.read_only && section.findings.length > 0 && (
             <Collapse
               size="small"
               items={[

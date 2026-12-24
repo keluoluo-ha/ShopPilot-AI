@@ -18,6 +18,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 
+import { FinanceReport } from "@/components/finance-report";
 import type { WorkflowTrace } from "@/lib/types";
 import { useWorkflowStore } from "@/lib/workflow-store";
 
@@ -33,7 +34,8 @@ export default function WorkspacePage() {
   const workflowId = workspace?.workflowId ?? "";
 
   const dagTasks =
-    (trace?.execution_plan?.tasks as
+    ((live.findLast((event) => event.event === "plan_created")?.payload.tasks ??
+      trace?.execution_plan?.tasks) as
       | { task_key: string; agent: string; dependencies: string[] }[]
       | undefined) ?? [];
   const currentStep = (() => {
@@ -158,6 +160,13 @@ export default function WorkspacePage() {
               rowKey={(r, i) => `${r.tool}-${r.task_key}-${i}`}
               columns={toolColumns}
               dataSource={trace?.tool_calls ?? []}
+              scroll={{ x: 760 }}
+              expandable={{
+                rowExpandable: (row) => !!row.evidence_refs?.length,
+                expandedRowRender: (row) => row.evidence_refs?.map((ref) => (
+                  <div key={ref}><Typography.Text code>{ref}</Typography.Text></div>
+                )),
+              }}
               pagination={{ pageSize: 8 }}
             />
           </Card>
@@ -215,10 +224,14 @@ export default function WorkspacePage() {
                       </Space>
                     }
                   >
-                    <Typography.Paragraph style={{ marginBottom: 0 }}>
-                      {s.summary}
-                    </Typography.Paragraph>
-                    {Object.entries(s.metrics).length > 0 && (
+                    {s.agent === "finance" && s.read_only ? (
+                      <FinanceReport section={s} />
+                    ) : (
+                      <Typography.Paragraph style={{ marginBottom: 0 }}>
+                        {s.summary}
+                      </Typography.Paragraph>
+                    )}
+                    {!s.read_only && Object.entries(s.metrics).length > 0 && (
                       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         指标：{JSON.stringify(s.metrics)}
                       </Typography.Text>

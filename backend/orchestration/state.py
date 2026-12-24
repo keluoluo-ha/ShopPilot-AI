@@ -55,6 +55,7 @@ class AgentName(StrEnum):
     CONTENT = "content"
     INFLUENCER = "influencer"
     ADS = "ads"
+    FINANCE = "finance"
 
 
 class RiskLevel(StrEnum):
@@ -115,6 +116,24 @@ class AgentResultRef(BaseModel):
     confidence: Confidence = "medium"
 
 
+class FinanceAnomaly(BaseModel):
+    signal: str
+    reason: str
+    evidence_refs: list[str]
+
+
+class FinanceDetails(BaseModel):
+    """Additional read-only report fields kept separate from numeric metrics."""
+
+    read_only: Literal[True] = True
+    currency: str = "unavailable"
+    time_range: TimeRange
+    evidence_refs: list[str] = Field(default_factory=list)
+    unavailable: dict[str, str] = Field(default_factory=dict)
+    anomalies: list[FinanceAnomaly] = Field(default_factory=list)
+    products: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class AgentOutput(BaseModel):
     """Structured output contract for every domain agent."""
 
@@ -125,6 +144,7 @@ class AgentOutput(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     metrics: dict[str, Decimal] = Field(default_factory=dict)
     recommendations: list[Recommendation] = Field(default_factory=list)
+    finance: FinanceDetails | None = None
     confidence: Confidence = "medium"
     error: str | None = None
 
@@ -137,6 +157,7 @@ class AgentInput(BaseModel):
     currency: str
     task_key: str
     description: str
+    user_query: str = ""
     time_range: TimeRange = Field(default_factory=TimeRange)
     upstream_results: list[AgentResultRef] = Field(default_factory=list)
 

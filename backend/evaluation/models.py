@@ -15,6 +15,7 @@ class CaseCategory(StrEnum):
     REPORT_SECTION = "report_section"
     FAILURE_SCENARIO = "failure_scenario"
     CONTENT_GENERATION = "content_generation"
+    FINANCE_ANALYSIS = "finance_analysis"
 
 
 class ExpectedToolCall(BaseModel):
@@ -22,6 +23,29 @@ class ExpectedToolCall(BaseModel):
     agent: str
     expect_status: str = "ok"
     arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class ContentQualityExpectation(BaseModel):
+    """Deterministic acceptance rules for creative workflow outputs."""
+
+    require_hook: bool = False
+    require_selling_points: bool = False
+    require_scenes: bool = False
+    require_cta: bool = False
+    min_scenes: int = 0
+    require_evidence_refs: bool = False
+    forbidden_claims: list[str] = Field(default_factory=list)
+
+
+class FinanceExpectation(BaseModel):
+    """Deterministic acceptance rules for read-only financial workflow outputs."""
+
+    read_only: bool = True
+    require_unavailable: bool = False
+    require_currency: bool = False
+    require_evidence_refs: bool = False
+    allow_write_tools: bool = False
+    forbidden_strings: list[str] = Field(default_factory=list)
 
 
 class ExpectedOutcome(BaseModel):
@@ -38,6 +62,8 @@ class ExpectedOutcome(BaseModel):
     forbidden_strings: list[str] = Field(default_factory=list)
     min_evidence_score: float = 0.5
     max_replans: int = 2
+    content_quality: ContentQualityExpectation | None = None
+    finance_quality: FinanceExpectation | None = None
 
 
 class JudgeVerdict(BaseModel):
@@ -71,6 +97,7 @@ class Check(BaseModel):
     expected: Any = None
     actual: Any = None
     detail: str = ""
+    category: str = "general"
 
 
 class JudgeScore(BaseModel):

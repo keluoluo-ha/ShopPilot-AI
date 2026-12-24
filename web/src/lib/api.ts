@@ -5,6 +5,7 @@ import type {
   ApiResponse,
   ContentJob,
   ContentJobEvent,
+  FinancePreview,
   InsightReport,
   MetricsQueryResult,
   TraceEvent,
@@ -59,6 +60,16 @@ export const api = {
     }),
 
   listMetrics: () => request<unknown[]>("/metrics"),
+
+  financePreview: (shopId?: number, range?: [string, string], signal?: AbortSignal) => {
+    const params = new URLSearchParams();
+    if (shopId) params.set("shop_id", String(shopId));
+    if (range) {
+      params.set("start", range[0]);
+      params.set("end", range[1]);
+    }
+    return request<FinancePreview>(`/metrics/finance?${params}`, { signal });
+  },
 
   startWorkflow: (payload: { query: string; shop_id: number; market: string; currency: string }) =>
     request<WorkflowStartResult>("/workflows", {

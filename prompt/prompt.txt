@@ -1112,20 +1112,49 @@ SellerOS 前端定位为企业级 SaaS Dashboard。
 
 交付：从商品分析到带货视频生产的完整工作流。
 
-## Phase 4：Autonomous Operations
+## Phase 4：Finance Analysis & Governance（Finance-only Read-only）
 
-目标：实现安全的业务执行。
+目标：在**不实现 Customer Agent、Operations Agent 扩展、ERP Adapter 和自动执行**的前提下，补齐财务分析能力，并建立最小治理边界。
 
-- Finance Agent。
-- Customer Agent。
-- Operations Agent 扩展。
-- HITL Approval。
-- ERP Adapter。
-- Scheduled Workflows。
-- Agent Evaluation。
-- 完整 SaaS Dashboard。
+边界：
 
-交付：具有人工审批和可审计执行能力的 AI 电商 Operating System。
+- 本阶段不实现 Customer Agent、客户分层、客诉聚类、客户触达、优惠券发送或客服回复。
+- 本阶段不扩展 Operations Agent，不生成补货、改价、折扣、Listing 修复、物流处理或退款处理动作。
+- 本阶段不实现 ERP / WMS Adapter，不执行采购单、改价、折扣、库存同步或订单操作。
+- 本阶段不实现写动作自动执行，不生成审批 token，不引入幂等执行器。
+- 所有财务工具均为只读 L0，最多生成分析结论和报告草稿，不产生外部副作用。
+- 真实财务字段口径、ERP / WMS 文档、客户触达凭据都暂不需要。
+
+交付顺序：
+
+1. **Phase 4A：Finance Agent（只读）**
+   - 新增 `finance` Agent，纳入 AgentName、运行时 Prompt、Supervisor Planner 和 fallback 路由。
+   - 分析收入、结算、平台费用、退款成本、物流成本、毛利、现金流和财务异常。
+   - 所有金额必须来自 Demo 数据或数据库；缺失数据显示 unavailable，不虚构。
+2. **Phase 4B：Finance Tools 与语义指标**
+   - 新增只读工具：
+     - `get_settlement_summary`
+     - `get_fee_breakdown`
+     - `get_profit_by_product`
+     - `get_cashflow_risk`
+     - `analyze_refund_cost`
+     - `draft_finance_report_section`
+   - 工具风险等级为 L0 或 L1（仅生成本地草稿），不允许调用外部系统。
+   - 复用现有 PostgreSQL / semantic layer，不新增外部 API。
+3. **Phase 4C：Finance Workflow 与报告**
+   - 用户可通过自然语言请求财务分析。
+   - Workflow trace 中可见 Finance Agent 状态、工具调用、证据引用和评估结果。
+   - 最终报告包含财务指标、异常、原因判断和可执行但不自动执行的建议。
+4. **Phase 4D：Finance Dashboard**
+   - 新增 `/finance` 页面。
+   - 展示结算概览、费用拆分、退款成本、商品毛利、现金流风险和财务报告。
+   - 不新增 `/operations`、`/approvals`、`/automations`、`/audit`、`/customers`。
+5. **Phase 4E：Benchmark 与验收**
+   - 新增 Benchmark 分类 `finance_analysis`。
+   - 检查财务金额不虚构、证据引用完整、只读工具权限正确、Finance Agent 路由正确、SSE 可见 Finance Agent 状态。
+   - 不新增 `customer_analysis`、`approval_governance`、`scheduled_workflow`、`erp_execution_mock`。
+
+交付：Finance Agent 可以安全、可审计地回答财务分析问题并生成报告草稿；所有写操作、客户能力和 ERP / WMS 执行能力继续暂缓。
 
 ---
 

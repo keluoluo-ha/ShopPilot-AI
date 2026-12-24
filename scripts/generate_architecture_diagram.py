@@ -28,8 +28,8 @@ class Architecture(Diagram):
         self.rect(32, 27, 6, 65, BLUE, radius=3)
         self.text(52, 57, "SellerOS  |  TikTok Shop AI 经营分析系统", 35, INK, 700)
         self.text(53, 91, "项目架构 · 当前代码视角 · 多 Agent 分析、店铺数据与日报", 18, MUTED)
-        self.text(1568, 58, "PHASE 1", 18, BLUE, 700, "end")
-        self.text(1568, 88, "2026-12-18", 15, MUTED, anchor="end")
+        self.text(1568, 58, "PHASE 4", 18, BLUE, 700, "end")
+        self.text(1568, 88, "当前代码视角", 15, MUTED, anchor="end")
 
     def panel(self, x, y, w, h, number, title, tone=BLUE, subtitle=""):
         self.rect(x, y, w, h, PALE, BORDER, radius=14)
@@ -65,7 +65,7 @@ def build():
         (268, "商品分析", "Product Analytics"),
         (486, "AI 经营问答", "Business Analyst"),
         (704, "任务工作台", "Agent Workspace"),
-        (922, "每日日报", "Daily Reports"),
+        (922, "财务分析", "Finance Dashboard"),
     ]:
         d.card(x, 196, 212, 69, title, (detail,))
 
@@ -78,7 +78,7 @@ def build():
         (50, "店铺 / 授权"),
         (324, "同步 / 指标查询"),
         (598, "工作流 / 事件流"),
-        (872, "日报 / Webhook"),
+        (872, "内容 / 视频 / 日报"),
     ]:
         d.card(x, 384, 260, 48, title)
 
@@ -138,14 +138,15 @@ def build():
     d.path([(864, 640), (864, 655)])
     d.rect(612, 655, 504, 130, "#f1edfb", "#d9cff2", radius=9)
     d.text(629, 682, "按需分配领域角色", 18, INK, 700)
-    for x, y, label in [
-        (629, 696, "Analytics · 数据"),
-        (869, 696, "Product · 商品"),
-        (629, 738, "Research · 市场"),
-        (869, 738, "Operations · 运营"),
-    ]:
-        d.rect(x, y, 229, 34, "#ffffff", "#d9cff2", radius=6)
-        d.text(x + 114.5, y + 23, label, 15, PURPLE, 700, "middle")
+    for index, label in enumerate([
+        "Analytics · 数据", "Product · 商品", "Research · 市场",
+        "Operations · 运营", "Content · 内容", "Influencer · 达人",
+        "Ads · 广告", "Finance · 财务", "Supervisor · 总控",
+    ]):
+        x = 629 + (index % 3) * 162
+        y = 696 + (index // 3) * 29
+        d.rect(x, y, 151, 25, "#ffffff", "#d9cff2", radius=6)
+        d.text(x + 75.5, y + 17, label, 11, PURPLE, 700, "middle")
     d.path([(864, 785), (864, 801)])
     d.card(
         612,
@@ -153,7 +154,7 @@ def build():
         504,
         81,
         "工具网关 Tool Gateway",
-        ("检查角色权限、参数与风险，记录调用", "查询指标、商品、库存、订单或搜索"),
+        ("检查角色权限、参数与风险，记录调用", "查询指标、商品、库存、订单、财务或搜索"),
         PURPLE,
     )
     d.path([(864, 882), (864, 898)])
@@ -195,12 +196,12 @@ def build():
         350,
         84,
         "TikTok Shop",
-        ("OAuth、签名请求、数据同步", "默认 Mock，真实接口待联调"),
+        ("OAuth、签名请求、数据同步", "默认 Mock，真实接口按配置启用"),
         TEAL,
     )
-    d.card(416, 1250, 350, 84, "搜索服务", ("Tavily / 博查 / Mock", "公开网页用于市场研究"), TEAL)
+    d.card(416, 1250, 350, 84, "Seedance 视频", ("创建、查询、下载视频任务", "默认 Mock，真实模式需密钥"), TEAL)
     d.card(
-        782, 1250, 352, 84, "通知服务", ("飞书文本 / 卡片 / Mock", "真实投递需配置 Webhook"), TEAL
+        782, 1250, 352, 84, "搜索与通知", ("Tavily / 博查 / 飞书 / Mock", "真实服务按配置启用"), TEAL
     )
 
     # Storage
@@ -220,7 +221,7 @@ def build():
         708,
         99,
         "PostgreSQL + pgvector",
-        ("店铺、商品、订单、库存、日指标、语义视图", "工作流、工具审计、日报、通知与授权记录"),
+        ("店铺、商品、订单、库存、日指标、语义视图", "工作流、财务、内容任务、审计、日报与授权记录"),
         BLUE,
     )
     d.card(775, 1452, 359, 99, "Redis", ("Celery 消息与结果后端", "OAuth 临时状态"), BLUE)
@@ -281,7 +282,7 @@ def build():
         356,
         100,
         "任务恢复",
-        ("检查点模块已提供", "API 尚未注入检查点", "取消执行需进一步完善"),
+        ("Finance 仅做只读分析", "不执行改价、补货或发券", "正式认证与写操作仍待后续"),
         AMBER,
         "#fff8eb",
     )

@@ -4,8 +4,8 @@
 <rect x="32" y="27" width="6" height="65" rx="3" fill="#2563eb" stroke="none" stroke-width="1.5"/>
 <text x="52" y="57" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="35" font-weight="700" fill="#172b4d" text-anchor="start">SellerOS  |  TikTok Shop AI 经营分析系统</text>
 <text x="53" y="91" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="400" fill="#52647b" text-anchor="start">项目架构 · 当前代码视角 · 多 Agent 分析、店铺数据与日报</text>
-<text x="1568" y="58" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#2563eb" text-anchor="end">PHASE 1</text>
-<text x="1568" y="88" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="end">2026-12-18</text>
+<text x="1568" y="58" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#2563eb" text-anchor="end">PHASE 4</text>
+<text x="1568" y="88" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="end">当前代码视角</text>
 <rect x="32" y="116" width="1120" height="166" rx="14" fill="#ffffff" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="48" y="131" width="35" height="35" rx="9" fill="#2563eb" stroke="none" stroke-width="1.5"/>
 <text x="65.5" y="155" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">01</text>
@@ -29,8 +29,8 @@
 <text x="725" y="245" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Agent Workspace</text>
 <rect x="922" y="196" width="212" height="69" rx="9" fill="#f5f8fd" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="931" y="208" width="4" height="45" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
-<text x="943" y="223" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">每日日报</text>
-<text x="943" y="245" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Daily Reports</text>
+<text x="943" y="223" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">财务分析</text>
+<text x="943" y="245" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Finance Dashboard</text>
 <path d="M 592 282 L 592 306" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="32" y="306" width="1120" height="142" rx="14" fill="#ffffff" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="48" y="321" width="35" height="35" rx="9" fill="#2563eb" stroke="none" stroke-width="1.5"/>
@@ -48,7 +48,7 @@
 <text x="619" y="411" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">工作流 / 事件流</text>
 <rect x="872" y="384" width="260" height="48" rx="9" fill="#f5f8fd" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="881" y="396" width="4" height="24" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
-<text x="893" y="411" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">日报 / Webhook</text>
+<text x="893" y="411" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">内容 / 视频 / 日报</text>
 <path d="M 592 448 L 592 466 L 302 466 L 302 486" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M 592 466 L 872 466 L 872 486" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="32" y="486" width="540" height="435" rx="14" fill="#ffffff" stroke="#c9d8e8" stroke-width="1.5"/>
@@ -88,20 +88,30 @@
 <path d="M 864 640 L 864 655" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="612" y="655" width="504" height="130" rx="9" fill="#f1edfb" stroke="#d9cff2" stroke-width="1.5"/>
 <text x="629" y="682" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">按需分配领域角色</text>
-<rect x="629" y="696" width="229" height="34" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
-<text x="743.5" y="719" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#7255b8" text-anchor="middle">Analytics · 数据</text>
-<rect x="869" y="696" width="229" height="34" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
-<text x="983.5" y="719" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#7255b8" text-anchor="middle">Product · 商品</text>
-<rect x="629" y="738" width="229" height="34" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
-<text x="743.5" y="761" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#7255b8" text-anchor="middle">Research · 市场</text>
-<rect x="869" y="738" width="229" height="34" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
-<text x="983.5" y="761" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#7255b8" text-anchor="middle">Operations · 运营</text>
+<rect x="629" y="696" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="704.5" y="713" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Analytics · 数据</text>
+<rect x="791" y="696" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="866.5" y="713" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Product · 商品</text>
+<rect x="953" y="696" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="1028.5" y="713" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Research · 市场</text>
+<rect x="629" y="725" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="704.5" y="742" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Operations · 运营</text>
+<rect x="791" y="725" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="866.5" y="742" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Content · 内容</text>
+<rect x="953" y="725" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="1028.5" y="742" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Influencer · 达人</text>
+<rect x="629" y="754" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="704.5" y="771" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Ads · 广告</text>
+<rect x="791" y="754" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="866.5" y="771" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Finance · 财务</text>
+<rect x="953" y="754" width="151" height="25" rx="6" fill="#ffffff" stroke="#d9cff2" stroke-width="1.5"/>
+<text x="1028.5" y="771" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#7255b8" text-anchor="middle">Supervisor · 总控</text>
 <path d="M 864 785 L 864 801" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="612" y="801" width="504" height="81" rx="9" fill="#f5f8fd" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="621" y="813" width="4" height="57" rx="2" fill="#7255b8" stroke="none" stroke-width="1.5"/>
 <text x="633" y="828" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">工具网关 Tool Gateway</text>
 <text x="633" y="850" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">检查角色权限、参数与风险，记录调用</text>
-<text x="633" y="871" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">查询指标、商品、库存、订单或搜索</text>
+<text x="633" y="871" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">查询指标、商品、库存、订单、财务或搜索</text>
 <path d="M 864 882 L 864 898" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="612" y="898" width="504" height="76" rx="9" fill="#f5f8fd" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="621" y="910" width="4" height="52" rx="2" fill="#7255b8" stroke="none" stroke-width="1.5"/>
@@ -148,17 +158,17 @@
 <rect x="59" y="1262" width="4" height="60" rx="2" fill="#087f8c" stroke="none" stroke-width="1.5"/>
 <text x="71" y="1277" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">TikTok Shop</text>
 <text x="71" y="1299" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">OAuth、签名请求、数据同步</text>
-<text x="71" y="1320" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">默认 Mock，真实接口待联调</text>
+<text x="71" y="1320" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">默认 Mock，真实接口按配置启用</text>
 <rect x="416" y="1250" width="350" height="84" rx="9" fill="#f5f8fd" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="425" y="1262" width="4" height="60" rx="2" fill="#087f8c" stroke="none" stroke-width="1.5"/>
-<text x="437" y="1277" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">搜索服务</text>
-<text x="437" y="1299" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Tavily / 博查 / Mock</text>
-<text x="437" y="1320" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">公开网页用于市场研究</text>
+<text x="437" y="1277" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">Seedance 视频</text>
+<text x="437" y="1299" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">创建、查询、下载视频任务</text>
+<text x="437" y="1320" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">默认 Mock，真实模式需密钥</text>
 <rect x="782" y="1250" width="352" height="84" rx="9" fill="#f5f8fd" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="791" y="1262" width="4" height="60" rx="2" fill="#087f8c" stroke="none" stroke-width="1.5"/>
-<text x="803" y="1277" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">通知服务</text>
-<text x="803" y="1299" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">飞书文本 / 卡片 / Mock</text>
-<text x="803" y="1320" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">真实投递需配置 Webhook</text>
+<text x="803" y="1277" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">搜索与通知</text>
+<text x="803" y="1299" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Tavily / 博查 / 飞书 / Mock</text>
+<text x="803" y="1320" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">真实服务按配置启用</text>
 <rect x="32" y="1376" width="1120" height="194" rx="14" fill="#ffffff" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="48" y="1391" width="35" height="35" rx="9" fill="#2563eb" stroke="none" stroke-width="1.5"/>
 <text x="65.5" y="1415" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">07</text>
@@ -168,7 +178,7 @@
 <rect x="59" y="1464" width="4" height="75" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
 <text x="71" y="1479" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">PostgreSQL + pgvector</text>
 <text x="71" y="1501" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">店铺、商品、订单、库存、日指标、语义视图</text>
-<text x="71" y="1522" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">工作流、工具审计、日报、通知与授权记录</text>
+<text x="71" y="1522" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">工作流、财务、内容任务、审计、日报与授权记录</text>
 <rect x="775" y="1452" width="359" height="99" rx="9" fill="#f5f8fd" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="784" y="1464" width="4" height="75" rx="2" fill="#2563eb" stroke="none" stroke-width="1.5"/>
 <text x="796" y="1479" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">Redis</text>
@@ -241,9 +251,9 @@
 <rect x="1194" y="1385" width="356" height="100" rx="9" fill="#fff8eb" stroke="#c9d8e8" stroke-width="1.5"/>
 <rect x="1203" y="1397" width="4" height="76" rx="2" fill="#a65f08" stroke="none" stroke-width="1.5"/>
 <text x="1215" y="1412" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" fill="#172b4d" text-anchor="start">任务恢复</text>
-<text x="1215" y="1434" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">检查点模块已提供</text>
-<text x="1215" y="1455" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">API 尚未注入检查点</text>
-<text x="1215" y="1476" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">取消执行需进一步完善</text>
+<text x="1215" y="1434" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Finance 仅做只读分析</text>
+<text x="1215" y="1455" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">不执行改价、补货或发券</text>
+<text x="1215" y="1476" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">正式认证与写操作仍待后续</text>
 <text x="1197" y="1530" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">详见架构图说明文档</text>
 <path d="M 36 1595 L 74 1595" fill="none" stroke="#7287a3" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="86" y="1601" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">主要调用方向</text>

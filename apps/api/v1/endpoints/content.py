@@ -39,17 +39,14 @@ async def create_job(
     tenant_id: int = Depends(get_tenant_id),
 ) -> ApiResponse[dict[str, Any]]:
     service = get_content_job_service()
-    if (
-        payload.expected_provider
-        and payload.expected_provider != service.capabilities()["provider"]
-    ):
+    capabilities = service.capabilities()
+    if payload.expected_provider and payload.expected_provider != capabilities["provider"]:
         raise ValidationError("视频服务已变更，请刷新页面后确认")
     job = await service.create_job(
         tenant_id=tenant_id,
         script=payload.script,
         storyboard=payload.storyboard,
-        duration_seconds=payload.duration_seconds
-        or min(30, service.capabilities()["max_duration"]),
+        duration_seconds=payload.duration_seconds or min(30, capabilities["max_duration"]),
         product_id=payload.product_id,
         market=payload.market,
         currency=payload.currency,

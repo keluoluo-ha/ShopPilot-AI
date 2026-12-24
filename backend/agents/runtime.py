@@ -16,6 +16,7 @@ from typing import Any
 
 import structlog
 
+from backend.agents.finance import finance_output, requested_tools, review_advice
 from backend.orchestration.state import (
     AgentInput,
     AgentName,
@@ -78,6 +79,15 @@ AGENT_SYSTEM_PROMPTS: dict[AgentName, str] = {
         "pre-launch risk notes using verified product data. Never claim guaranteed ROAS or "
         "invent marketplace metrics. Finish with the JSON contract: summary, findings with "
         "evidence_refs, metrics, recommendations, confidence."
+    ),
+    AgentName.FINANCE: (
+        "You are the read-only Finance agent for a TikTok Shop seller OS. Analyze revenue, "
+        "settlements, fees, commissions, refund and shipping costs, profit, margins, cash flow "
+        "and financial anomalies. Use only database or demo data returned by authorized tools. "
+        "Never invent amounts, rates, currencies, profit or cash flow. Mark missing data as "
+        "unavailable in the summary and omit it from numeric metrics. Give advice only. "
+        "Never execute actions or claim that you did. Request all relevant tools in one "
+        "turn for the given time range. The server formats the verified results."
     ),
 }
 
@@ -157,6 +167,8 @@ class AgentRunner:
             Message(role="system", content=AGENT_SYSTEM_PROMPTS[self._agent]),
             Message(role="user", content=self._task_prompt(task)),
         ]
+        if self._agent == AgentName.FINANCE:
+            return await self._run_finance(task, tools, messages)
         calls = 0
         final_text = ""
 
@@ -235,10 +247,40 @@ class AgentRunner:
             )
         return output
 
-    def _gateway_tools(self) -> list[Any]:
+    async def _run_finance(
+        self, task: AgentInput, tools: list[ToolSpec], messages: list[Message]
+    ) -> AgentOutput:
+        """Supplement explicitly requested tools with model picks, never model amounts."""
+        period = task.time_range
+        if not tools or not period.start or not period.end:
+            return finance_output(task.task_key, period, {})
+        calls: dict[str, dict[str, Any]] = {}
+        if task.user_query:
+            calls = {name: {} for name in requested_tools(task.user_query)}
+        try:
+            reply = await self._router.chat(
+                self._alias, messages, tools=tools, agent_name=self._agent.value
+            )
+            for call in reply.tool_calls[: self._max_tool_calls]:
+                if any(spec.name == call.name for spec in tools):
+                    calls[call.name] = call.arguments
+        except Exception:  # noqa: BLE001 - explicit requests can use local tools offline
+            logger.warning("finance_tool_selection_unavailable", task=task.task_key)
+
+        results = {}
+        for name, arguments in list(calls.items())[: self._max_tool_calls]:
+            args = {**arguments, **period.as_dict()}
+            outcome = await self._gateway.call(name, args, self._context)
+            results[name] = outcome.data if outcome.ok else {}
+        output = finance_output(task.task_key, period, results)
+        if task.user_query and output.finance and not output.recommendations:
+            output.recommendations.append(review_advice(output.finance))
+        return output
+
+    def _gateway_tools(self) -> list[ToolSpec]:
         from backend.tools.catalog import get_tool_registry
 
-        return [t.spec for t in get_tool_registry().for_agent(self._agent)]
+        return _tool_specs(get_tool_registry().specs_for_agent(self._agent))
 
     def _task_prompt(self, task: AgentInput) -> str:
         time_range = task.time_range.as_dict()

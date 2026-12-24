@@ -202,10 +202,12 @@ class WorkflowService:
         tool_calls = (
             (
                 await self._session.execute(
-                    select(ToolCallRecordDB).where(
+                    select(ToolCallRecordDB)
+                    .where(
                         ToolCallRecordDB.tenant_id == tenant_id,
                         ToolCallRecordDB.workflow_id == workflow_id,
                     )
+                    .order_by(ToolCallRecordDB.id)
                 )
             )
             .scalars()
@@ -262,6 +264,7 @@ class WorkflowService:
                     "tool": t.tool_name,
                     "status": t.status,
                     "arguments": t.arguments,
+                    "evidence_refs": t.result_preview.get("evidence_refs", []),
                     "latency_ms": t.latency_ms,
                     "error": t.error,
                 }
@@ -273,6 +276,7 @@ class WorkflowService:
                     "task_completed": e.task_completed,
                     "data_accuracy": e.data_accuracy,
                     "evidence_score": e.evidence_score,
+                    "business_logic_valid": e.business_logic_valid,
                     "should_replan": e.should_replan,
                     "issues": e.issues,
                     "feedback": e.feedback,

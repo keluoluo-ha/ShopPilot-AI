@@ -15,6 +15,19 @@ export interface WorkflowSection {
   metrics: Record<string, string>;
   recommendations: { action: string; rationale: string; priority: string }[];
   confidence: string;
+  read_only?: boolean;
+  currency?: string;
+  time_range?: { start: string | null; end: string | null };
+  unavailable?: Record<string, string>;
+  anomalies?: { signal: string; reason: string; evidence_refs: string[] }[];
+  evidence_refs?: string[];
+  products?: {
+    product_id: number;
+    title?: string | null;
+    units: number;
+    revenue_before_refunds: string;
+    allocated_refund: string;
+  }[];
 }
 
 export interface FinalReport {
@@ -26,6 +39,23 @@ export interface FinalReport {
   evaluation: Record<string, unknown> | null;
   failed_tasks: string[];
   errors: { stage?: string; task?: string; message?: string }[];
+}
+
+export interface FinancePreview {
+  shops: {
+    id: number;
+    name: string;
+    market: string;
+    currency: string;
+    data_source: string;
+    first: string | null;
+    last: string | null;
+  }[];
+  shop_id: number | null;
+  section: (Pick<WorkflowSection, "metrics" | "unavailable" | "products" | "anomalies" | "currency" | "evidence_refs"> & {
+    time_range: { start: string; end: string };
+  }) | null;
+  series: { date: string; gmv: string; net_revenue: string; refund_amount: string; paid_orders: string }[];
 }
 
 export interface WorkflowStartResult {
@@ -108,6 +138,7 @@ export interface WorkflowTrace {
     task_key: string;
     agent: string;
     tool: string;
+    evidence_refs?: string[];
     status: string;
     arguments: Record<string, unknown>;
     latency_ms: number;
