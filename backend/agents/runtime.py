@@ -110,15 +110,40 @@ def _tool_specs(tools: list[Any]) -> list[ToolSpec]:
 
 
 def _extract_json_object(text: str) -> dict[str, Any] | None:
-    """Extract the first balanced JSON object from free-form or fenced model output."""
+    """Extract the JSON contract from free-form or fenced model output.
+
+    Prefer the last balanced object that looks like an AgentOutput contract; fall back
+    to the last valid object so embedded examples in prose do not win.
+    """
     decoder = json.JSONDecoder()
+    candidates: list[dict[str, Any]] = []
     for match in re.finditer(r"\{", text):
         try:
             data, _ = decoder.raw_decode(text[match.start() :])
         except json.JSONDecodeError:
             continue
         if isinstance(data, dict):
-            return data
+            candidates.append(data)
+    if not candidates:
+        return None
+    contract_keys = {"summary", "findings", "metrics", "recommendations", "confidence"}
+    for candidate in reversed(candidates):
+        if contract_keys.intersection(candidate):
+            return dict(candidate)
+    return dict(candidates[-1])
+
+
+def _numeric_metric(value: Any) -> Any | None:
+    """Keep numeric metrics (including numeric strings); drop labels and nested blobs."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return None
     return None
 
 
@@ -135,30 +160,55 @@ def _parse_output(text: str, *, task_key: str, agent: AgentName) -> AgentOutput 
             summary=str(data.get("summary", ""))[:2000],
             findings=[
                 Finding(
-                    claim=str(f.get("claim", "")),
-                    evidence_refs=[str(e) for e in f.get("evidence_refs", [])],
+                    claim=str(
+                        f.get("claim")
+                        or f.get("finding")
+                        or f.get("title")
+                        or f.get("action")
+                        or ""
+                    ),
+                    evidence_refs=[
+                        str(e)
+                        for e in (
+                            f.get("evidence_refs")
+                            or ([f["evidence"]] if isinstance(f.get("evidence"), str) else [])
+                        )
+                    ],
                     source_type=f.get("source_type", "model"),
                 )
                 for f in data.get("findings", [])
-                if isinstance(f, dict) and f.get("claim")
+                if isinstance(f, dict)
+                and (f.get("claim") or f.get("finding") or f.get("title") or f.get("action"))
             ],
-            metrics={str(k): v for k, v in (data.get("metrics") or {}).items()},
+            metrics={
+                str(k): numeric
+                for k, v in (data.get("metrics") or {}).items()
+                if (numeric := _numeric_metric(v)) is not None
+            },
             recommendations=[
                 Recommendation(
                     action=(
-                        str(r.get("action") or r.get("title"))
+                        str(r.get("action") or r.get("title") or r.get("recommendation") or "")
                         if isinstance(r, dict)
                         else str(r)
                     ),
-                    rationale=str(r.get("rationale", "")) if isinstance(r, dict) else "",
+                    rationale=str(
+                        r.get("rationale") or r.get("why") or r.get("reason") or ""
+                    )
+                    if isinstance(r, dict)
+                    else "",
                     priority=(
                         r.get("priority")
-                        if isinstance(r, dict) and r.get("priority") in {"high", "medium", "low"}
+                        if isinstance(r, dict)
+                        and r.get("priority") in {"high", "medium", "low"}
                         else "medium"
                     ),
                 )
                 for r in data.get("recommendations", [])
-                if (isinstance(r, dict) and (r.get("action") or r.get("title")))
+                if (
+                    isinstance(r, dict)
+                    and (r.get("action") or r.get("title") or r.get("recommendation"))
+                )
                 or isinstance(r, str)
             ],
             confidence="medium",
@@ -167,7 +217,11 @@ def _parse_output(text: str, *, task_key: str, agent: AgentName) -> AgentOutput 
         return None
 
     raw_confidence = data.get("confidence")
-    level = raw_confidence.get("level") if isinstance(raw_confidence, dict) else raw_confidence
+    level = (
+        raw_confidence.get("level") or raw_confidence.get("overall")
+        if isinstance(raw_confidence, dict)
+        else raw_confidence
+    )
     parsed.confidence = "medium"
     if isinstance(level, str) and level in {"high", "medium", "low"}:
         parsed.confidence = level  # type: ignore[assignment]
