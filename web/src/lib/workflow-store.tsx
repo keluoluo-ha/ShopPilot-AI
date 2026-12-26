@@ -44,7 +44,12 @@ interface WorkflowStore {
   setFinanceFilter: (filter: FinanceFilter) => void;
   exchanges: AnalystExchange[];
   busy: boolean;
-  startQuery: (question: string, shopId: number, currency: string, market?: string) => Promise<void>;
+  startQuery: (
+    question: string,
+    shopId: number,
+    currency: string,
+    market?: string,
+  ) => Promise<{ id?: string; error?: string }>;
   workspace: WorkspaceView | null;
   openWorkflow: (workflowId: string) => Promise<void>;
   refreshWorkspace: () => Promise<void>;
@@ -122,11 +127,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
       const controller = new AbortController();
       streams.current.set(workflowId, controller);
       try {
-        await api.streamEvents(
-          workflowId,
-          (event) => onEvent(workflowId, event),
-          controller.signal,
-        );
+        await api.streamEvents(workflowId, (event) => onEvent(workflowId, event), controller.signal);
         const snapshot = await api.getSnapshot(workflowId);
         patchExchange(workflowId, (exchange) => ({
           ...exchange,
@@ -174,6 +175,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
           ...prev,
         ]);
         void track(started.workflow_id);
+        return { id: started.workflow_id };
       } catch (e) {
         setExchanges((prev) => [
           {
@@ -188,6 +190,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
           },
           ...prev,
         ]);
+        return { error: e instanceof Error ? e.message : "请求失败" };
       }
     },
     [track],
@@ -200,9 +203,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     setWorkspace({ workflowId: trimmed, live: [], trace: null, error: null });
     try {
       const trace = await api.getTrace(trimmed);
-      setWorkspace((prev) =>
-        prev && prev.workflowId === trimmed ? { ...prev, trace } : prev,
-      );
+      setWorkspace((prev) => (prev && prev.workflowId === trimmed ? { ...prev, trace } : prev));
     } catch (e) {
       setWorkspace((prev) =>
         prev && prev.workflowId === trimmed
@@ -218,16 +219,12 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
         trimmed,
         (event) =>
           setWorkspace((prev) =>
-            prev && prev.workflowId === trimmed
-              ? { ...prev, live: [...prev.live, event] }
-              : prev,
+            prev && prev.workflowId === trimmed ? { ...prev, live: [...prev.live, event] } : prev,
           ),
         controller.signal,
       );
       const updated = await api.getTrace(trimmed);
-      setWorkspace((prev) =>
-        prev && prev.workflowId === trimmed ? { ...prev, trace: updated } : prev,
-      );
+      setWorkspace((prev) => (prev && prev.workflowId === trimmed ? { ...prev, trace: updated } : prev));
     } catch (e) {
       if (!controller.signal.aborted) {
         setWorkspace((prev) =>
@@ -260,7 +257,16 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <WorkflowContext.Provider
-      value={{ exchanges, busy, startQuery, workspace, openWorkflow, refreshWorkspace, financeFilter, setFinanceFilter }}
+      value={{
+        exchanges,
+        busy,
+        startQuery,
+        workspace,
+        openWorkflow,
+        refreshWorkspace,
+        financeFilter,
+        setFinanceFilter,
+      }}
     >
       {children}
     </WorkflowContext.Provider>

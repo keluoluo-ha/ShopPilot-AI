@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./globals.css";
-import { WorkflowProvider } from "@/lib/workflow-store";
+
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -14,9 +14,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="zh-CN">
       <body>
         <Providers>
-          <WorkflowProvider>
-            <Suspense fallback={null}>{children}</Suspense>
-          </WorkflowProvider>
+          <Suspense fallback={null}>{children}</Suspense>
         </Providers>
       </body>
     </html>

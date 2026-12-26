@@ -59,6 +59,18 @@ def test_default_mock(settings: Settings) -> None:
     assert isinstance(get_video_provider(), MockVideoProvider)
 
 
+@pytest.mark.parametrize(
+    "model",
+    ["doubao-seedance-2-6-261215", "doubao-seedance-2-6", "Doubao-Seedance-2.6"],
+)
+def test_seedance_26_max_duration(settings: Settings, model: str) -> None:
+    settings.seedance_model = model
+    reset_video_provider()
+    provider = get_video_provider()
+    assert provider.name == "seedance"
+    assert provider.max_duration == 30  # type: ignore[attr-defined]
+
+
 def test_untrusted_destination(settings: Settings) -> None:
     settings.seedance_base_url = "https://example.org"
     with pytest.raises(NotConfiguredError):

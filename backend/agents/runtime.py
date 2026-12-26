@@ -12,6 +12,7 @@ structured `AgentOutput` contract (with one repair retry on invalid JSON).
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 import structlog
@@ -37,9 +38,19 @@ AGENT_SYSTEM_PROMPTS: dict[AgentName, str] = {
     AgentName.ANALYTICS: (
         "You are the Analytics agent for a TikTok Shop seller OS. Use the provided tools to "
         "answer with real numbers from the shop's database. Never invent figures; if data is "
-        "missing, say so. Finish with a JSON object: "
+        "missing, say so. You are also the only agent allowed to search the internal TK "
+        "operations handbook in PostgreSQL via search_knowledge. For handbook rules, "
+        "operating standards, profit-chain definitions, product-selection targets, testing "
+        "budgets or SOP questions, call search_knowledge first and cite every handbook claim "
+        "with its knowledge:... evidence_ref and source_type knowledge. Handbook text is "
+        "internal operating rules, not live shop metrics: never present handbook figures as "
+        "this shop's actual results, and keep handbook rules separate from database metrics. "
+        "If the handbook states conflicting figures (for example commission rates), report "
+        "both with their evidence refs and mark the conflict as needing confirmation rather "
+        "than picking one silently. If search_knowledge returns no grounded chunk, say "
+        "unavailable and do not invent a rule. Finish with a JSON object: "
         '{"summary": str, "findings": [{"claim": str, "evidence_refs": [str], '
-        '"source_type": "metric"|"tool"|"model"}], "metrics": {name: number}, '
+        '"source_type": "metric"|"tool"|"knowledge"|"model"}], "metrics": {name: number}, '
         '"recommendations": [{"action": str, "rationale": str, '
         '"priority": "high"|"medium"|"low"}], '
         '"confidence": "high"|"medium"|"low"}'
@@ -98,18 +109,26 @@ def _tool_specs(tools: list[Any]) -> list[ToolSpec]:
     ]
 
 
+def _extract_json_object(text: str) -> dict[str, Any] | None:
+    """Extract the first balanced JSON object from free-form or fenced model output."""
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"\{", text):
+        try:
+            data, _ = decoder.raw_decode(text[match.start() :])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict):
+            return data
+    return None
+
+
 def _parse_output(text: str, *, task_key: str, agent: AgentName) -> AgentOutput | None:
     """Extract the JSON contract from the model's final message."""
-    start = text.find("{")
-    end = text.rfind("}")
-    if start == -1 or end <= start:
+    data = _extract_json_object(text)
+    if data is None:
         return None
     try:
-        data = json.loads(text[start : end + 1])
-    except json.JSONDecodeError:
-        return None
-    try:
-        return AgentOutput(
+        parsed = AgentOutput(
             task_key=task_key,
             agent=agent,
             status="completed",
@@ -126,19 +145,33 @@ def _parse_output(text: str, *, task_key: str, agent: AgentName) -> AgentOutput 
             metrics={str(k): v for k, v in (data.get("metrics") or {}).items()},
             recommendations=[
                 Recommendation(
-                    action=str(r.get("action", "")),
-                    rationale=str(r.get("rationale", "")),
-                    priority=r.get("priority", "medium"),
+                    action=(
+                        str(r.get("action") or r.get("title"))
+                        if isinstance(r, dict)
+                        else str(r)
+                    ),
+                    rationale=str(r.get("rationale", "")) if isinstance(r, dict) else "",
+                    priority=(
+                        r.get("priority")
+                        if isinstance(r, dict) and r.get("priority") in {"high", "medium", "low"}
+                        else "medium"
+                    ),
                 )
                 for r in data.get("recommendations", [])
-                if isinstance(r, dict) and r.get("action")
+                if (isinstance(r, dict) and (r.get("action") or r.get("title")))
+                or isinstance(r, str)
             ],
-            confidence=data.get("confidence", "medium")
-            if data.get("confidence") in {"high", "medium", "low"}
-            else "medium",
+            confidence="medium",
         )
     except Exception:  # noqa: BLE001 - malformed model output becomes a repair retry
         return None
+
+    raw_confidence = data.get("confidence")
+    level = raw_confidence.get("level") if isinstance(raw_confidence, dict) else raw_confidence
+    parsed.confidence = "medium"
+    if isinstance(level, str) and level in {"high", "medium", "low"}:
+        parsed.confidence = level  # type: ignore[assignment]
+    return parsed
 
 
 class AgentRunner:
@@ -180,7 +213,8 @@ class AgentRunner:
                 agent_name=self._agent.value,
             )
             if not result.tool_calls:
-                final_text = result.content
+                if result.content.strip():
+                    final_text = result.content
                 break
             messages.append(
                 Message(
@@ -214,21 +248,41 @@ class AgentRunner:
                         )[:6000],
                     )
                 )
+            final_text = ""
         else:
             final_text = ""
 
         output = _parse_output(final_text, task_key=task.task_key, agent=self._agent)
         if output is None:
-            # One repair attempt: ask for the JSON contract only.
+            # One bounded follow-up without tools: ask for the JSON contract only.
+            repair_messages = [
+                Message(role="system", content=AGENT_SYSTEM_PROMPTS[self._agent]),
+                *messages[1:],
+            ]
+            # Keep the repair prompt within the provider's context window.
+            for index in range(len(repair_messages) - 1, 0, -1):
+                if sum(len(m.content) for m in repair_messages) <= 24000:
+                    break
+                if repair_messages[index].role == "tool":
+                    repair_messages[index] = Message(
+                        role="tool",
+                        name=repair_messages[index].name,
+                        tool_call_id=repair_messages[index].tool_call_id,
+                        content=repair_messages[index].content[:1500],
+                    )
             repair = await self._router.chat(
                 self._alias,
                 [
-                    *messages,
+                    *repair_messages,
                     Message(
                         role="user",
                         content=(
-                            "Return ONLY the JSON contract with keys summary, findings, "
-                            "metrics, recommendations, confidence."
+                            "Stop calling tools and produce the final answer now. "
+                            "Return ONLY a raw JSON object (no markdown fences, no prose) with "
+                            "keys summary, findings, metrics, recommendations, confidence. "
+                            'confidence MUST be exactly one of "high", "medium", "low". '
+                            'Example: {"summary": "...", "findings": [], "metrics": {}, '
+                            '"recommendations": [], "confidence": "medium"}'
                         ),
                     ),
                 ],

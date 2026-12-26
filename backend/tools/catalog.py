@@ -60,6 +60,28 @@ def build_default_registry() -> ToolRegistry:
 
     registry.register(
         ToolSpec(
+            name="search_knowledge",
+            description=(
+                "Search the internal TK operations handbook stored in PostgreSQL. "
+                "Returns line-referenced handbook chunks only; this is internal "
+                "operating rules, not live shop metrics."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "minLength": 2, "maxLength": 500},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5},
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+            risk=RiskLevel.L0,
+            agents=ANALYTICS,
+        ),
+        handlers.search_knowledge,
+    )
+    registry.register(
+        ToolSpec(
             name="query_metrics",
             description="Query daily shop metrics (GMV, orders, units, refunds) for a date range.",
             parameters={

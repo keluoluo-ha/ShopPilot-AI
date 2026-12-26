@@ -24,7 +24,7 @@ const statuses: Record<string, string> = {
 };
 
 export default function FinancePage() {
-  const { exchanges, startQuery, openWorkflow, financeFilter: filter, setFinanceFilter } = useWorkflowStore();
+  const { exchanges, startQuery, financeFilter: filter, setFinanceFilter } = useWorkflowStore();
   const [data, setData] = useState<FinancePreview>();
   const [failure, setFailure] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -77,7 +77,7 @@ export default function FinancePage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.title}>
-          <h1>财务分析</h1>
+          <h1>财务看板</h1>
           <Tag color="blue">只读</Tag>
           {shop?.data_source === "demo" && <Tag>演示数据</Tag>}
         </div>
@@ -132,7 +132,7 @@ export default function FinancePage() {
             <Card
               title={<Space wrap>财务报告<Tag color={running ? "processing" : run?.status === "completed" ? "green" : "default"}>{progress}</Tag></Space>}
               extra={run?.workflowId && (
-                <Link href="/workspace" onClick={() => void openWorkflow(run.workflowId!)}>
+                <Link href={"/?run=" + encodeURIComponent(run.workflowId)}>
                   查看运行过程
                 </Link>
               )}

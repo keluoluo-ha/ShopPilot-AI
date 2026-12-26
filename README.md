@@ -27,6 +27,7 @@ node scripts/render_architecture.cjs
 | Phase 3D–3E | Growth Studio 完整闭环与内容质量 Benchmark | ✅ |
 | Phase 4A–4D | Finance Agent、财务只读工具、工作流报告、Finance Dashboard | ✅ |
 | Phase 4E | Finance Benchmark 与最终验收 | ✅ |
+| Phase 5 | TK 运营手册 PostgreSQL 知识库，Analytics 独占 `search_knowledge` | ✅ 代码与 Benchmark 完成；PG 实导入待 Docker 恢复后补跑 |
 
 ## 主要页面
 
@@ -45,7 +46,7 @@ node scripts/render_architecture.cjs
 | Agent | 职责 |
 |---|---|
 | `supervisor` | 总控、意图识别、规划、调度、评估和汇总 |
-| `analytics` | 店铺指标、趋势、异常和 GMV 分析 |
+| `analytics` | 店铺指标、趋势、异常和 GMV 分析；独占 PostgreSQL 手册知识检索 `search_knowledge` |
 | `product` | 商品、SKU、库存和商品诊断 |
 | `research` | 市场、类目背景和 Web 检索 |
 | `operations` | 订单、退货、库存和物流风险 |
@@ -118,7 +119,13 @@ npx tsc --noEmit
 npm run build
 ```
 
-当前验收结果：单元测试 184 passed，Benchmark 63/63 passed，前端 lint、TypeScript、production build、Ruff 和 Mypy 均通过。完整集成测试需要本机 Docker PostgreSQL 和 Redis 正常运行。
+当前验收结果：单元测试 190 passed，Benchmark 68/68 passed（含手册知识库 `handbook_knowledge` 5/5），Ruff（本次范围）和 Mypy 均通过。完整集成测试与手册 PostgreSQL 实导入需要本机 Docker PostgreSQL 和 Redis 正常运行。
+
+手册导入（PostgreSQL 启动并 `alembic upgrade head` 后）：
+
+```bash
+python -m scripts.import_handbook --tenant-id 1
+```
 
 ## 数据和财务原则
 

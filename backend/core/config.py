@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     feishu_webhook_url: str = ""
     reports_config_file: Path = Path("config/reports.yaml")
     dashboard_base_url: str = "http://localhost:3000"
+    handbook_path: Path = Path("docs/knowledge/TK运营手册.md")
 
     video_provider: str = "mock"
     seedance_api_key: str = Field(default="", repr=False)

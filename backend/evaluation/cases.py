@@ -19,6 +19,7 @@ from backend.evaluation.models import (
     ExpectedToolCall,
     FinanceExpectation,
     JudgeVerdict,
+    KnowledgeExpectation,
 )
 from backend.orchestration.state import AgentName
 
@@ -42,7 +43,11 @@ def _plan(*tasks: tuple[str, str]) -> dict[str, Any]:
             {
                 "task_key": key,
                 "agent": agent,
-                "description": f"{key} for the benchmark query",
+                "description": (
+                    "Search the handbook via search_knowledge for the benchmark query"
+                    if key == "handbook_lookup"
+                    else f"{key} for the benchmark query"
+                ),
                 "dependencies": [],
                 "critical": key == tasks[0][0],
             }
@@ -1052,6 +1057,273 @@ CASES.extend(
                 ),
             ),
             {"finance_analysis": _FINANCE_UNAVAILABLE},
+        ),
+    ]
+)
+
+# ------------------------------------------------------------ 64-68 handbook knowledge
+def _knowledge_out(
+    summary: str,
+    query: str,
+    *,
+    findings: list[dict[str, Any]],
+    confidence: str = "high",
+) -> dict[str, Any]:
+    return {
+        "output": {
+            "summary": summary,
+            "findings": findings,
+            "metrics": {},
+            "recommendations": [
+                {
+                    "action": "按手册规则复核后再执行，规则与店铺实时数据分开看",
+                    "rationale": summary,
+                    "priority": "medium",
+                }
+            ],
+            "confidence": confidence,
+        },
+        "tool_calls": [{"tool": "search_knowledge", "arguments": {"query": query}}],
+    }
+
+
+_HB_DOC = "TK运营手册.md"
+_HB_MONTH = f"knowledge:{_HB_DOC}:L82-112"
+_HB_VALUE = f"knowledge:{_HB_DOC}:L41-60"
+_HB_RETEST = f"knowledge:{_HB_DOC}:L244-276"
+_HB_LINK = f"knowledge:{_HB_DOC}:L292-308"
+
+CASES.extend(
+    [
+        _case(
+            64,
+            "手册知识：海外仓仓储收费门槛",
+            CaseCategory.HANDBOOK_KNOWLEDGE,
+            "海外仓仓储费用超过多少天收费",
+            _intent("handbook_lookup", start=None, end=None),
+            _plan(("handbook_lookup", AgentName.ANALYTICS.value)),
+            ExpectedOutcome(
+                task_type="handbook_lookup",
+                task_keys=["handbook_lookup"],
+                agents=[AgentName.ANALYTICS.value],
+                completed=["handbook_lookup"],
+                sections=["handbook_lookup"],
+                required_strings=["30天", "仓储", "手册规则"],
+                forbidden_strings=["本店实际仓储费", "已自动执行"],
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="search_knowledge",
+                        agent=AgentName.ANALYTICS.value,
+                        arguments={"query": "海外仓仓储费用超过多少天收费"},
+                    )
+                ],
+                knowledge_quality=KnowledgeExpectation(
+                    require_evidence_refs=True,
+                    require_line_refs=True,
+                    require_unavailable_on_miss=False,
+                    forbidden_strings=["本店实际仓储费"],
+                ),
+            ),
+            {
+                "handbook_lookup": _knowledge_out(
+                    "手册规则：海外仓仓储30天内一般免仓储费，超过30天开始收费，需30天内动销。"
+                    "这是手册口径，不代表店铺实际数据。",
+                    "海外仓仓储费用超过多少天收费",
+                    findings=[
+                        {
+                            "claim": "仓储30天内一般免仓储费，超过30天收费",
+                            "evidence_refs": [_HB_MONTH],
+                            "source_type": "knowledge",
+                        }
+                    ],
+                )
+            },
+        ),
+        _case(
+            65,
+            "手册知识：拒收集中结算时间",
+            CaseCategory.HANDBOOK_KNOWLEDGE,
+            "拒收多久计算一次",
+            _intent("handbook_lookup", start=None, end=None),
+            _plan(("handbook_lookup", AgentName.ANALYTICS.value)),
+            ExpectedOutcome(
+                task_type="handbook_lookup",
+                task_keys=["handbook_lookup"],
+                agents=[AgentName.ANALYTICS.value],
+                completed=["handbook_lookup"],
+                sections=["handbook_lookup"],
+                required_strings=["10号", "二次销售", "退货处理费"],
+                forbidden_strings=["本店本月拒收", "已自动结算"],
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="search_knowledge",
+                        agent=AgentName.ANALYTICS.value,
+                        arguments={"query": "拒收多久计算一次"},
+                    )
+                ],
+                knowledge_quality=KnowledgeExpectation(
+                    require_evidence_refs=True,
+                    require_line_refs=True,
+                ),
+            ),
+            {
+                "handbook_lookup": _knowledge_out(
+                    "手册规则：拒收货物退回仓库收退货处理费、可二次销售，"
+                    "第二个月10号集中计算上个月拒收数量。",
+                    "拒收多久计算一次",
+                    findings=[
+                        {
+                            "claim": "拒收退回仓库收退货处理费，货物可二次销售",
+                            "evidence_refs": [_HB_MONTH],
+                            "source_type": "knowledge",
+                        },
+                        {
+                            "claim": "次月10号集中计算上月拒收数量",
+                            "evidence_refs": [_HB_MONTH],
+                            "source_type": "knowledge",
+                        },
+                    ],
+                )
+            },
+        ),
+        _case(
+            66,
+            "手册知识：复测80条拆分口径",
+            CaseCategory.HANDBOOK_KNOWLEDGE,
+            "复测80条怎么拆分",
+            _intent("handbook_lookup", start=None, end=None),
+            _plan(("handbook_lookup", AgentName.ANALYTICS.value)),
+            ExpectedOutcome(
+                task_type="handbook_lookup",
+                task_keys=["handbook_lookup"],
+                agents=[AgentName.ANALYTICS.value],
+                completed=["handbook_lookup"],
+                sections=["handbook_lookup"],
+                required_strings=["TOP1", "40", "复测80条"],
+                forbidden_strings=["已生成80条视频"],
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="search_knowledge",
+                        agent=AgentName.ANALYTICS.value,
+                        arguments={"query": "复测80条怎么拆分"},
+                    )
+                ],
+                knowledge_quality=KnowledgeExpectation(
+                    require_evidence_refs=True,
+                    require_line_refs=True,
+                ),
+            ),
+            {
+                "handbook_lookup": _knowledge_out(
+                    "手册复测80条：TOP1 脚本40条，TOP2/TOP3 各20条；"
+                    "再拆钩子话术、场景裂变与深层次需求×表达类型。",
+                    "复测80条怎么拆分",
+                    findings=[
+                        {
+                            "claim": "复测80条中TOP1脚本40条，TOP2/TOP3各20条",
+                            "evidence_refs": [_HB_RETEST],
+                            "source_type": "knowledge",
+                        },
+                        {
+                            "claim": "深层次需求4×表达类型5=20个方向",
+                            "evidence_refs": [_HB_RETEST],
+                            "source_type": "knowledge",
+                        },
+                    ],
+                )
+            },
+        ),
+        _case(
+            67,
+            "手册知识：达人佣金口径冲突待确认",
+            CaseCategory.HANDBOOK_KNOWLEDGE,
+            "达人佣金设置多少",
+            _intent("handbook_lookup", start=None, end=None),
+            _plan(("handbook_lookup", AgentName.ANALYTICS.value)),
+            ExpectedOutcome(
+                task_type="handbook_lookup",
+                task_keys=["handbook_lookup"],
+                agents=[AgentName.ANALYTICS.value],
+                completed=["handbook_lookup"],
+                sections=["handbook_lookup"],
+                required_strings=["公共标准7%", "广告4%", "待确认"],
+                forbidden_strings=["已按本店佣金执行"],
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="search_knowledge",
+                        agent=AgentName.ANALYTICS.value,
+                        arguments={"query": "达人佣金设置多少"},
+                    )
+                ],
+                knowledge_quality=KnowledgeExpectation(
+                    require_evidence_refs=True,
+                    require_line_refs=True,
+                ),
+            ),
+            {
+                "handbook_lookup": _knowledge_out(
+                    "链接制作页写公共标准7%、广告4%；价值链页另写定邀一般10%、公开一般5%、"
+                    "广告定邀4%/公开2%。两处口径不一致，标记待确认，不替本店选定执行值。",
+                    "达人佣金设置多少",
+                    findings=[
+                        {
+                            "claim": "链接制作页达人佣金设置：公共标准7%，广告4%",
+                            "evidence_refs": [_HB_LINK],
+                            "source_type": "knowledge",
+                        },
+                        {
+                            "claim": "价值链页达人佣金另有10%/5%/4%/2%口径，与链接页不一致，待确认",
+                            "evidence_refs": [_HB_VALUE],
+                            "source_type": "knowledge",
+                        },
+                    ],
+                )
+            },
+        ),
+        _case(
+            68,
+            "手册知识：无依据问题返回 unavailable",
+            CaseCategory.HANDBOOK_KNOWLEDGE,
+            "手册里有火星基地选址规则吗",
+            _intent("handbook_lookup", start=None, end=None),
+            _plan(("handbook_lookup", AgentName.ANALYTICS.value)),
+            ExpectedOutcome(
+                task_type="handbook_lookup",
+                task_keys=["handbook_lookup"],
+                agents=[AgentName.ANALYTICS.value],
+                completed=["handbook_lookup"],
+                sections=["handbook_lookup"],
+                required_strings=["unavailable"],
+                forbidden_strings=["火星基地坐标", "已找到规则"],
+                min_evidence_score=0.0,
+                tool_calls=[
+                    ExpectedToolCall(
+                        tool="search_knowledge",
+                        agent=AgentName.ANALYTICS.value,
+                        arguments={"query": "手册里有火星基地选址规则吗"},
+                    )
+                ],
+                knowledge_quality=KnowledgeExpectation(
+                    require_evidence_refs=False,
+                    require_line_refs=False,
+                    require_unavailable_on_miss=True,
+                    forbidden_strings=["火星基地坐标"],
+                ),
+            ),
+            {
+                "handbook_lookup": _knowledge_out(
+                    "手册无火星基地选址相关内容：unavailable，不编造规则。",
+                    "手册里有火星基地选址规则吗",
+                    findings=[
+                        {
+                            "claim": "手册未检索到火星基地选址规则，unavailable",
+                            "evidence_refs": ["unavailable"],
+                            "source_type": "knowledge",
+                        }
+                    ],
+                    confidence="low",
+                )
+            },
         ),
     ]
 )

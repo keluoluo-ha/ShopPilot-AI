@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CheckCircleOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Col, Collapse, Descriptions, Empty, Input, List, Row, Select, Space, Spin, Steps, Table, Tag, Timeline, Typography } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,7 +32,7 @@ function statusTag(status: string) {
 }
 
 export default function GrowthStudioPage() {
-  const { draft, setDraft, workflowId, jobId, setJobId, clearWorkflow, trace, report, streaming, refresh } = useGrowthStudio();
+  const { draft, setDraft, workflowId, jobId, setJobId, selectWorkflow, clearWorkflow, trace, report, streaming, refresh } = useGrowthStudio();
   const { startQuery, busy } = useWorkflowStore();
   const [provider, setProvider] = useState<{ provider: string; max_duration: number } | null>(null);
   const [job, setJob] = useState<ContentJob | null>(null);
@@ -81,10 +82,7 @@ export default function GrowthStudioPage() {
     if (busy) return;
     setError(null);
     const query = `请为商品 ${draft.productId} 生成 ${draft.duration} 秒带货短视频方案，重点：${draft.goal}。请拆解爆款视频结构、生成脚本和分镜，并给出达人合作角度和广告素材建议。`;
-    void startQuery(query, draft.shopId, draft.currency).then(async () => {
-      // WorkflowProvider stores the new exchange; poll once so Growth Studio can bind to it.
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      return refresh();
+    void startQuery(query, draft.shopId, draft.currency, draft.market).then(({id, error}) => { if (id) void selectWorkflow(id); else setError(error ?? "启动失败");
     });
   }
 
@@ -120,7 +118,7 @@ export default function GrowthStudioPage() {
   return (
     <>
       <Typography.Title level={3} style={{ marginTop: 0 }}>
-        Growth Studio <Tag color={provider?.provider === "seedance" ? "orange" : "blue"}>{provider?.provider ?? "检测视频服务"}</Tag>
+        视频制作 <Tag color={provider?.provider === "seedance" ? "orange" : "blue"}>{provider?.provider ?? "检测视频服务"}</Tag>
       </Typography.Title>
       {error && <Alert type="warning" showIcon message={error} style={{ marginBottom: 16 }} />}
 
@@ -144,7 +142,7 @@ export default function GrowthStudioPage() {
           <Card title="内容工作流" size="small">
             {workflowId ? (
               <Space>
-                <Button size="small" onClick={() => void refresh()}>刷新</Button>
+                <Link href={"/?run="+encodeURIComponent(workflowId)}>查看协作</Link><Button size="small" onClick={() => void refresh()}>刷新</Button>
                 <Button size="small" onClick={clearWorkflow}>清除</Button>
               </Space>
             ) : (
@@ -280,3 +278,5 @@ export default function GrowthStudioPage() {
     </>
   );
 }
+
+

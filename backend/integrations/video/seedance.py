@@ -18,8 +18,14 @@ class SeedanceVideoProvider(VideoProvider):
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self.model = settings.seedance_model.strip()
+        normalized = self.model.lower()
+        # Ark provisioned IDs look like ``doubao-seedance-2-6-261215``; also accept
+        # the bare family name (``doubao-seedance-2-6`` / ``Doubao-Seedance-2.6``)
+        # so a hand-typed family name still gets the 30s ceiling.
         self.max_duration = (
-            30 if self.model.startswith(("doubao-seedance-2-5-", "doubao-seedance-2-6-")) else 15
+            30
+            if re.match(r"doubao-seedance-2[-.](?:5|6)(?:-|$)", normalized)
+            else 15
         )
         base = settings.seedance_base_url.strip().rstrip("/")
         # Never send the Ark bearer token to an arbitrary host or redirect.

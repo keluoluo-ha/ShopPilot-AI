@@ -69,7 +69,7 @@ export default function ProductsPage() {
         type: "line",
         smooth: true,
         data: conversionRows.map((r) => Number(r.aov ?? 0)),
-        itemStyle: { color: "#722ed1" },
+        itemStyle: { color: "#46515a" },
       },
     ],
   };
@@ -85,7 +85,7 @@ export default function ProductsPage() {
   return (
     <>
       <Typography.Title level={3} style={{ marginTop: 0 }}>
-        Product Analytics <DemoTag />
+        商品与店铺 <DemoTag />
       </Typography.Title>
       <Row gutter={[16, 16]}>
         <Col span={24}>
@@ -110,7 +110,7 @@ export default function ProductsPage() {
             <Table
               size="small"
               rowKey={(r) => `${r.shop_id}-${r.metric_date}`}
-              columns={columns}
+              scroll={{ x: 540 }} columns={columns}
               dataSource={rankRows}
               pagination={{ pageSize: 10 }}
             />

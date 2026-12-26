@@ -66,6 +66,14 @@ _FINANCE_TERMS = re.compile(
     re.IGNORECASE | re.ASCII,
 )
 
+_HANDBOOK_TERMS = re.compile(
+    r"运营手册|手册|选品标准|选品目标|测品|初测|复测|放大|稳定管理|价值链|单品利润|"
+    r"单日利润|单月利润|拒收|仓储费|海外仓|达人佣金设置|运营规则|运营规范|SOP|"
+    r"净利|模块分工|风险承担|handbook|operations manual|operating rules|"
+    r"product selection|testing budget",
+    re.IGNORECASE,
+)
+
 # ----------------------------------------------------------------------- runtime
 EventSink = Callable[[str, dict[str, Any]], Awaitable[None]]
 RunnerFactory = Callable[[AgentName, ToolContext], Any]
@@ -140,7 +148,9 @@ def make_nodes(
                 intent = Intent.model_validate(json.loads(reply.content[start : end + 1]))
         except Exception:  # noqa: BLE001 - heuristic fallback keeps the workflow alive
             intent = Intent(task_type="general_analysis", confidence=0.3)
-        if _FINANCE_TERMS.search(query):
+        if _HANDBOOK_TERMS.search(query) and intent.task_type == "general_analysis":
+            intent.task_type = "handbook_lookup"
+        if _FINANCE_TERMS.search(query) and not _HANDBOOK_TERMS.search(query):
             if intent.task_type == "general_analysis":
                 intent.task_type = "finance_analysis"
             today = None
@@ -183,7 +193,9 @@ def make_nodes(
             "广告",
             "素材",
         )
-        if not any(word in query.lower() for word in content_keywords):
+        if not any(word in query.lower() for word in content_keywords) or _HANDBOOK_TERMS.search(
+            query
+        ):
             try:
                 reply = await runtime.router.chat(
                     "supervisor", [Message(role="user", content=prompt)], agent_name="supervisor"
@@ -435,20 +447,43 @@ def _finance_task(query: str, key: str = "finance_analysis") -> PlannedTask:
     )
 
 
-def _resolve_plan(query: str, plan: PlanSchema | None) -> PlanSchema:
-    """Preserve planned tasks and dependencies if a mixed request omitted Finance."""
-    if plan is None:
-        return _heuristic_plan(query)
-    if not _FINANCE_TERMS.search(query) or any(t.agent == AgentName.FINANCE for t in plan.tasks):
-        return plan
+def _handbook_task(query: str, key: str = "handbook_lookup") -> PlannedTask:
+    return PlannedTask(
+        task_key=key,
+        agent=AgentName.ANALYTICS,
+        description=(
+            "Search the internal TK operations handbook in PostgreSQL via "
+            f"search_knowledge and answer with line references: {query[:1500]}"
+        ),
+        critical=True,
+    )
 
+
+def _supplement_task(
+    plan: PlanSchema, query: str, base_key: str, make: Callable[[str, str], PlannedTask]
+) -> PlanSchema:
     keys = {t.task_key for t in plan.tasks}
-    key = "finance_analysis"
+    key = base_key
     suffix = 2
     while key in keys:
-        key = f"finance_analysis_{suffix}"
+        key = f"{base_key}_{suffix}"
         suffix += 1
-    plan.tasks.append(_finance_task(query, key))
+    plan.tasks.append(make(query, key))
+    return plan
+
+
+def _resolve_plan(query: str, plan: PlanSchema | None) -> PlanSchema:
+    """Preserve planned tasks, supplementing handbook / finance tasks if omitted."""
+    if plan is None:
+        return _heuristic_plan(query)
+    if _HANDBOOK_TERMS.search(query) and not any(
+        t.agent == AgentName.ANALYTICS and "search_knowledge" in t.description
+        for t in plan.tasks
+    ):
+        plan = _supplement_task(plan, query, "handbook_lookup", _handbook_task)
+    if _FINANCE_TERMS.search(query) and not _HANDBOOK_TERMS.search(query):
+        if not any(t.agent == AgentName.FINANCE for t in plan.tasks):
+            plan = _supplement_task(plan, query, "finance_analysis", _finance_task)
     return plan
 
 
@@ -499,7 +534,9 @@ def _heuristic_plan(query: str) -> PlanSchema:
         add("influencer_angles", "influencer", f"Suggest creator types and angles: {query[:1500]}")
     if any(w in lowered for w in ("广告", "ads", "ad creative", "素材", "标题")):
         add("ad_creative", "ads", f"Generate mock ad creative, hooks and risks: {query[:1500]}")
-    if finance_matches:
+    if _HANDBOOK_TERMS.search(query):
+        tasks.append(_handbook_task(query))
+    elif finance_matches:
         tasks.append(_finance_task(query))
     if not tasks:
         add("shop_metrics", "analytics", "General shop performance overview.")

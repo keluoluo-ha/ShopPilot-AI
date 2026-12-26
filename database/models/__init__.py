@@ -25,6 +25,7 @@ from database.models.integration import (
     SyncJob,
     WebhookEvent,
 )
+from database.models.knowledge import KnowledgeChunk, KnowledgeDocument
 from database.models.metrics import DailyProductMetrics, DailyShopMetrics
 from database.models.reports import InsightReport, NotificationDelivery
 from database.models.workflow import (
@@ -59,6 +60,8 @@ __all__ = [
     "DailyProductMetrics",
     "InsightReport",
     "NotificationDelivery",
+    "KnowledgeDocument",
+    "KnowledgeChunk",
     "WorkflowRun",
     "WorkflowEvent",
     "AgentRunRecord",

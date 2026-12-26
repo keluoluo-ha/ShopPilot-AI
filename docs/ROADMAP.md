@@ -414,6 +414,36 @@ SEEDANCE_MODEL=替换为已开通的文生视频模型ID
 
 ---
 
+## Phase 5：TK 运营手册知识库（PostgreSQL 原文检索，2026-12-24）
+
+### 目标
+
+把单份 TK 运营手册做成可审计的原文检索知识库（RAG-lite），不做知识图谱；手册归 Analytics Agent 独占，运行时只读 PostgreSQL。
+
+### 实现内容
+
+- 手册归档为 `docs/knowledge/TK运营手册.md`（受版本管理，仅作导入源）；运行时检索只查 PostgreSQL 的 `knowledge_documents` / `knowledge_chunks`，按 `tenant_id` 隔离，只读当前 active 版本。
+- 新增 Alembic 迁移 `a1b2c3d4e5f6`（head）：两张表 + `embedding vector(1536)` 预留列（无 Embedding 模型时为空，后续可直接在 PG 内补向量检索）。
+- `backend/services/knowledge.py`：按标题层级 + 段落切块（保留章节路径与起止行号）、图片占位、链接去标记；导入按内容哈希幂等复用，新版本自动 supersede 旧版本；检索为 PG 内 ILIKE 召回 + 打分排序，返回 `knowledge:<文档>:L<起>[-<止>]` 证据引用。
+- 新增 L0 工具 `search_knowledge`，注册给且仅给 `analytics`；Planner/Supervisor 路由把手册类问题（仓储、拒收、测品/复测、价值链、佣金设置等）规划为 analytics 的 `handbook_lookup` 任务，并与财务路由分流（手册口径不路由 finance）。
+- Analytics 提示词要求：手册结论带行号引用、与店铺实时指标分开、佣金等冲突口径并列展示标“待确认”、无依据返回 `unavailable`。
+- 导入脚本：`python -m scripts.import_handbook --tenant-id 1`（需先 `alembic upgrade head`）。
+
+### 验收结果
+
+- [x] Benchmark 新增 `handbook_knowledge` 分类与 5 条用例（`bm-064`–`bm-068`），总计 68/68 通过；报告：`artifacts/benchmark/report_handbook.json` / `.md`。
+- [x] `tests/unit/test_handbook_knowledge.py`：切块行号/章节、Analytics 独占、脚本化检索命中、5 条用例、SSE 事件可见性。
+- [x] `pytest tests/unit -q` 190 passed；`ruff`（本次范围）与 `mypy backend apps database` 通过（`scripts/generate_architecture_diagram.py` 既存 3 处行超长与本次无关）。
+- [x] PostgreSQL 实导入验收（2026-12-25）：Docker Desktop 启动后 `docker compose up -d postgres redis` 健康检查通过，`alembic upgrade head` 已在 `a1b2c3d4e5f6`，`import_handbook --tenant-id 1` 导入 23 个切块（行号 3–536）且重复导入幂等复用同一文档；实库检索「仓储费」命中 `价值链计算 > 单月利润` L82-112、「复测 脚本」命中 `运营组 > 复测` L360-386，行号证据可用。
+
+```bash
+docker compose up -d postgres redis
+alembic upgrade head
+python -m scripts.import_handbook --tenant-id 1
+```
+
+---
+
 ## 里程碑
 
 | 里程碑 | 定义 | 演示 |

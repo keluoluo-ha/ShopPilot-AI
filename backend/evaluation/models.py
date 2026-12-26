@@ -16,6 +16,7 @@ class CaseCategory(StrEnum):
     FAILURE_SCENARIO = "failure_scenario"
     CONTENT_GENERATION = "content_generation"
     FINANCE_ANALYSIS = "finance_analysis"
+    HANDBOOK_KNOWLEDGE = "handbook_knowledge"
 
 
 class ExpectedToolCall(BaseModel):
@@ -48,6 +49,15 @@ class FinanceExpectation(BaseModel):
     forbidden_strings: list[str] = Field(default_factory=list)
 
 
+class KnowledgeExpectation(BaseModel):
+    """Deterministic acceptance rules for handbook knowledge answers."""
+
+    require_evidence_refs: bool = True
+    require_line_refs: bool = True
+    require_unavailable_on_miss: bool = False
+    forbidden_strings: list[str] = Field(default_factory=list)
+
+
 class ExpectedOutcome(BaseModel):
     task_type: str | None = None
     task_keys: list[str] = Field(default_factory=list)
@@ -64,6 +74,7 @@ class ExpectedOutcome(BaseModel):
     max_replans: int = 2
     content_quality: ContentQualityExpectation | None = None
     finance_quality: FinanceExpectation | None = None
+    knowledge_quality: KnowledgeExpectation | None = None
 
 
 class JudgeVerdict(BaseModel):

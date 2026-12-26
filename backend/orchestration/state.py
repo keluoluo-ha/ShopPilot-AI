@@ -97,7 +97,7 @@ class TaskNode(BaseModel):
 class Finding(BaseModel):
     claim: str
     evidence_refs: list[str] = Field(default_factory=list)
-    source_type: Literal["metric", "tool", "web", "db", "model"] = "model"
+    source_type: Literal["metric", "tool", "web", "db", "knowledge", "model"] = "model"
 
 
 class Recommendation(BaseModel):

@@ -24,6 +24,7 @@ dependencies = [
     "langchain-core",
     "langgraph-checkpoint-postgres",
     "jsonschema",
+    "pgvector",
 ]
 
 [build-system]

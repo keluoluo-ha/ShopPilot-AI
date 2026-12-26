@@ -85,7 +85,7 @@ export default function ReportsPage() {
   return (
     <>
       <Typography.Title level={3} style={{ marginTop: 0 }}>
-        Daily Reports
+        日报与预警
       </Typography.Title>
       <Space style={{ marginBottom: 16 }}>
         <Button
