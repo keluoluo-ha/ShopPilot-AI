@@ -59,6 +59,14 @@ def test_default_mock(settings: Settings) -> None:
     assert isinstance(get_video_provider(), MockVideoProvider)
 
 
+def test_seedance_20_mini_max_duration(settings: Settings) -> None:
+    settings.seedance_model = "doubao-seedance-2-0-mini-260615"
+    reset_video_provider()
+    provider = get_video_provider()
+    assert provider.name == "seedance"
+    assert provider.max_duration == 15  # type: ignore[attr-defined]
+
+
 @pytest.mark.parametrize(
     "model",
     ["doubao-seedance-2-6-261215", "doubao-seedance-2-6", "Doubao-Seedance-2.6"],
