@@ -219,6 +219,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
             borderRadius: 10,
             colorBorderSecondary: "#d8e6fa",
             fontFamily: '"Segoe UI","Microsoft YaHei",sans-serif',
+            fontSize: 13,
+            fontSizeHeading3: 18,
+            fontSizeHeading4: 15,
+            fontSizeHeading5: 14,
+            controlHeight: 30,
           },
         }}
       >

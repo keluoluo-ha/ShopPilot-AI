@@ -109,6 +109,10 @@ def _tool_specs(tools: list[Any]) -> list[ToolSpec]:
     ]
 
 
+_SOURCE_TYPES = {"metric", "tool", "web", "db", "knowledge", "model"}
+_CONTRACT_KEYS = {"summary", "findings", "metrics", "recommendations", "confidence"}
+
+
 def _extract_json_object(text: str) -> dict[str, Any] | None:
     """Extract the JSON contract from free-form or fenced model output.
 
@@ -126,9 +130,8 @@ def _extract_json_object(text: str) -> dict[str, Any] | None:
             candidates.append(data)
     if not candidates:
         return None
-    contract_keys = {"summary", "findings", "metrics", "recommendations", "confidence"}
     for candidate in reversed(candidates):
-        if contract_keys.intersection(candidate):
+        if _CONTRACT_KEYS.intersection(candidate):
             return dict(candidate)
     return dict(candidates[-1])
 
@@ -137,7 +140,7 @@ def _numeric_metric(value: Any) -> Any | None:
     """Keep numeric metrics (including numeric strings); drop labels and nested blobs."""
     if isinstance(value, bool):
         return None
-    if isinstance(value, (int, float)):
+    if isinstance(value, int | float):
         return value
     if isinstance(value, str):
         try:
@@ -147,70 +150,109 @@ def _numeric_metric(value: Any) -> Any | None:
     return None
 
 
+def _as_str_list(value: Any) -> list[str]:
+    """Normalize evidence refs, which models sometimes emit as one string."""
+    if isinstance(value, list):
+        return [str(item) for item in value]
+    if isinstance(value, str) and value.strip():
+        return [value]
+    return []
+
+
 def _parse_output(text: str, *, task_key: str, agent: AgentName) -> AgentOutput | None:
     """Extract the JSON contract from the model's final message."""
     data = _extract_json_object(text)
     if data is None:
         return None
     try:
+        raw_findings = data.get("findings", [])
+        if not isinstance(raw_findings, list):
+            raw_findings = []
+        raw_recommendations = data.get("recommendations", [])
+        if not isinstance(raw_recommendations, list):
+            raw_recommendations = []
+        raw_metrics = data.get("metrics", {})
+        if not isinstance(raw_metrics, dict):
+            raw_metrics = {}
+
+        findings: list[Finding] = []
+        for f in raw_findings:
+            if isinstance(f, str):
+                if f.strip():
+                    findings.append(Finding(claim=f.strip()))
+                continue
+            if not isinstance(f, dict):
+                continue
+            claim = f.get("claim") or f.get("finding") or f.get("title") or f.get("action")
+            if not claim:
+                continue
+            source_type = f.get("source_type", "model")
+            if isinstance(source_type, dict):
+                source_type = (
+                    source_type.get("type")
+                    or source_type.get("value")
+                    or source_type.get("level")
+                    or "model"
+                )
+            if isinstance(source_type, str):
+                source_type = source_type.strip().lower()
+            if source_type not in _SOURCE_TYPES:
+                source_type = "model"
+            findings.append(
+                Finding(
+                    claim=str(claim),
+                    evidence_refs=_as_str_list(
+                        f.get("evidence_refs")
+                        or f.get("evidence")
+                        or f.get("evidence_ref")
+                    ),
+                    source_type=source_type,
+                )
+            )
+
+        recommendations: list[Recommendation] = []
+        for r in raw_recommendations:
+            if isinstance(r, str):
+                if r.strip():
+                    recommendations.append(Recommendation(action=r.strip()))
+                continue
+            if not isinstance(r, dict):
+                continue
+            action = r.get("action") or r.get("title") or r.get("recommendation")
+            if not action:
+                continue
+            priority = r.get("priority", "medium")
+            if isinstance(priority, dict):
+                priority = priority.get("level") or priority.get("priority") or "medium"
+            if not isinstance(priority, str) or priority.strip().lower() not in {
+                "high",
+                "medium",
+                "low",
+            }:
+                priority = "medium"
+            recommendations.append(
+                Recommendation(
+                    action=str(action),
+                    rationale=str(r.get("rationale") or r.get("why") or r.get("reason") or ""),
+                    priority=priority.strip().lower(),
+                )
+            )
+
+        summary = data.get("summary")
+        if isinstance(summary, dict):
+            summary = summary.get("text") or summary.get("content") or str(summary)
         parsed = AgentOutput(
             task_key=task_key,
             agent=agent,
             status="completed",
-            summary=str(data.get("summary", ""))[:2000],
-            findings=[
-                Finding(
-                    claim=str(
-                        f.get("claim")
-                        or f.get("finding")
-                        or f.get("title")
-                        or f.get("action")
-                        or ""
-                    ),
-                    evidence_refs=[
-                        str(e)
-                        for e in (
-                            f.get("evidence_refs")
-                            or ([f["evidence"]] if isinstance(f.get("evidence"), str) else [])
-                        )
-                    ],
-                    source_type=f.get("source_type", "model"),
-                )
-                for f in data.get("findings", [])
-                if isinstance(f, dict)
-                and (f.get("claim") or f.get("finding") or f.get("title") or f.get("action"))
-            ],
+            summary=str(summary or "")[:2000],
+            findings=findings,
             metrics={
                 str(k): numeric
-                for k, v in (data.get("metrics") or {}).items()
+                for k, v in raw_metrics.items()
                 if (numeric := _numeric_metric(v)) is not None
             },
-            recommendations=[
-                Recommendation(
-                    action=(
-                        str(r.get("action") or r.get("title") or r.get("recommendation") or "")
-                        if isinstance(r, dict)
-                        else str(r)
-                    ),
-                    rationale=str(
-                        r.get("rationale") or r.get("why") or r.get("reason") or ""
-                    )
-                    if isinstance(r, dict)
-                    else "",
-                    priority=(
-                        r.get("priority")
-                        if isinstance(r, dict)
-                        and r.get("priority") in {"high", "medium", "low"}
-                        else "medium"
-                    ),
-                )
-                for r in data.get("recommendations", [])
-                if (
-                    isinstance(r, dict)
-                    and (r.get("action") or r.get("title") or r.get("recommendation"))
-                )
-                or isinstance(r, str)
-            ],
+            recommendations=recommendations,
             confidence="medium",
         )
     except Exception:  # noqa: BLE001 - malformed model output becomes a repair retry
@@ -308,6 +350,13 @@ class AgentRunner:
 
         output = _parse_output(final_text, task_key=task.task_key, agent=self._agent)
         if output is None:
+            logger.warning(
+                "agent_invalid_output",
+                task=task.task_key,
+                agent=self._agent.value,
+                stage="initial",
+                preview=final_text[:800],
+            )
             # One bounded follow-up without tools: ask for the JSON contract only.
             repair_messages = [
                 Message(role="system", content=AGENT_SYSTEM_PROMPTS[self._agent]),
@@ -343,6 +392,14 @@ class AgentRunner:
                 agent_name=self._agent.value,
             )
             output = _parse_output(repair.content, task_key=task.task_key, agent=self._agent)
+            if output is None:
+                logger.warning(
+                    "agent_invalid_output",
+                    task=task.task_key,
+                    agent=self._agent.value,
+                    stage="repair",
+                    preview=repair.content[:800],
+                )
 
         if output is None:
             return AgentOutput(

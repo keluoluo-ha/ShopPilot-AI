@@ -166,6 +166,23 @@ def make_nodes(
                     except (ValueError, ZoneInfoNotFoundError):
                         logger.warning("finance_timezone_unavailable", shop=state["shop_id"])
             intent.time_range = finance_period(query, intent.time_range, today)
+        elif RELATIVE_PERIOD.search(query) and runtime.session is not None:
+            today = None
+            zone = None
+            try:
+                zone = await runtime.session.scalar(
+                    select(Shop.timezone).where(
+                        Shop.tenant_id == state["tenant_id"], Shop.id == state["shop_id"]
+                    )
+                )
+            except Exception:  # noqa: BLE001 - shop lookup must not break offline intent parsing
+                logger.warning("finance_shop_lookup_unavailable", shop=state["shop_id"])
+            if isinstance(zone, str):
+                try:
+                    today = datetime.now(ZoneInfo(zone)).date()
+                except (ValueError, ZoneInfoNotFoundError):
+                    logger.warning("finance_timezone_unavailable", shop=state["shop_id"])
+            intent.time_range = finance_period(query, intent.time_range, today)
         await runtime.emit("intent_parsed", intent.model_dump(mode="json"))
         return {"intent": intent.model_dump(mode="json"), "updated_at": _now()}
 
