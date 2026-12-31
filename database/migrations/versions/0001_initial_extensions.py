@@ -16,14 +16,11 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
     op.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
     op.execute("CREATE EXTENSION IF NOT EXISTS citext")
-    op.execute("CREATE SCHEMA IF NOT EXISTS knowledge")
     op.execute("CREATE SCHEMA IF NOT EXISTS checkpoint")
 
 
 def downgrade() -> None:
     op.execute("DROP SCHEMA IF EXISTS checkpoint")
-    op.execute("DROP SCHEMA IF EXISTS knowledge")
     # Extensions are kept: other objects may depend on them.

@@ -36,6 +36,7 @@ class WorkflowRun(TenantMixin, TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     workflow_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    conversation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     shop_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="running")
