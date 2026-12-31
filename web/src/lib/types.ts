@@ -60,6 +60,7 @@ export interface FinancePreview {
 
 export interface WorkflowStartResult {
   workflow_id: string;
+  conversation_id?: string;
   status: string;
   final_report?: FinalReport | null;
   replan_count?: number;
@@ -113,6 +114,7 @@ export interface TraceEvent {
 }
 
 export interface WorkflowTrace {
+  conversation_id?: string | null;
   workflow_id: string;
   status: string;
   user_query: string;
@@ -141,6 +143,7 @@ export interface WorkflowTrace {
     evidence_refs?: string[];
     status: string;
     arguments: Record<string, unknown>;
+    result_preview?: Record<string, unknown>;
     latency_ms: number;
     error: string | null;
   }[];

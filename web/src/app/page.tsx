@@ -12,10 +12,10 @@ import {
 import { Drawer, Select, Spin } from "antd";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useWorkflowStore } from "@/lib/workflow-store";
-import { useGrowthStudio } from "@/lib/growth-store";
+import { saveGrowthState, useGrowthStudio } from "@/lib/growth-store";
 import type { TraceEvent, WorkflowTrace } from "@/lib/types";
 import { Graph, buildTasks, example, label, states, type Task } from "@/components/desk/graph";
 import { contextMark, exampleTitle, Spark, team, titleOf } from "@/components/desk/team";
@@ -40,14 +40,18 @@ function Desk({ run, fresh }: { run: string; fresh: boolean }) {
   const router = useRouter();
   const demo = !run && !fresh;
   const { shop, shops, choose, error: shopError, reload } = useDeskShop();
-  const { exchanges, startQuery } = useWorkflowStore();
+  const { exchanges, conversationId: latestConversationId, startQuery } = useWorkflowStore();
   const { selectWorkflow, setDraft } = useGrowthStudio();
   const exchange = exchanges.find((e) => e.workflowId === run);
   const [trace, setTrace] = useState<WorkflowTrace>();
+  const conversationId = trace?.workflow_id === run && trace?.conversation_id ? trace.conversation_id : latestConversationId;
   const [live, setLive] = useState<TraceEvent[]>([]);
   const [failure, fail] = useState("");
   const [version, retry] = useState(0);
   const [picked, pick] = useState<Task | "all">();
+  const [conversation, setConversation] = useState<
+    Awaited<ReturnType<typeof api.getConversation>> | null
+  >(null);
   const [input, write] = useState("");
   const [pending, submit] = useState(false);
   const [sendError, setError] = useState("");
@@ -74,6 +78,24 @@ function Desk({ run, fresh }: { run: string; fresh: boolean }) {
     });
     return () => ctrl.abort();
   }, [localLive, run, version]);
+  useEffect(() => {
+    if (!conversationId || demo) return;
+    const ctrl = new AbortController();
+    api
+      .getConversation(conversationId)
+      .then((data) => {
+        if (!ctrl.signal.aborted) setConversation(data);
+      })
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [conversationId, demo, version]);
+  const turns = useMemo(
+    () =>
+      conversation?.turns.filter(
+        (t) => t.workflow_id !== run && t.final_report?.sections?.length,
+      ) ?? [],
+    [conversation, run],
+  );
   const report = trace?.final_report ?? exchange?.report;
   const query = trace?.user_query ?? exchange?.question ?? (demo ? exampleTitle : "");
   const status = demo ? "completed" : (trace?.status ?? exchange?.status ?? "running");
@@ -104,9 +126,11 @@ function Desk({ run, fresh }: { run: string; fresh: boolean }) {
       ? ""
       : contextMark +
         (demo ? "示例场景，仅参考问题，不沿用示例金额与结论。" : "") +
-        titleOf(query) +
-        "\n" +
-        sections.map((s) => s.summary).join("\n");
+        [
+          ...turns.map((t) => `Q: ${titleOf(t.query)}`),
+          titleOf(query) + (sections.length ? "\n" + sections.map((s) => s.summary).join("\n") : ""),
+        ].join("\n") +
+        "\n当前追问：";
     submit(true);
     setError("");
     const result = await startQuery(
@@ -114,6 +138,7 @@ function Desk({ run, fresh }: { run: string; fresh: boolean }) {
       store.id,
       store.currency,
       store.market,
+      fresh || demo ? undefined : conversationId ?? undefined,
     );
     if (result.id) router.push("/?run=" + encodeURIComponent(result.id));
     else {
@@ -299,19 +324,32 @@ function Desk({ run, fresh }: { run: string; fresh: boolean }) {
               </div>
             ))}
             {sections.some((s) => s.agent === "content") && (
-              <Link
+              <a
                 href="/content"
-                onClick={() => {
+                onClick={async (e) => {
+                  e.preventDefault();
                   if (store) setDraft({ shopId: store.id, currency: store.currency, market: store.market });
-                  void selectWorkflow(run);
+                  saveGrowthState({ workflowId: run });
+                  await selectWorkflow(run);
+                  router.push("/content");
                 }}
               >
                 使用本次脚本制作视频 →
-              </Link>
+              </a>
             )}
           </>
         )}
       </section>
+      {turns.length > 0 && (
+        <details className="panel answer">
+          <summary>同会话历史 · {turns.length} 轮</summary>
+          {turns.map((t) => (
+            <p key={t.workflow_id}>
+              <Link href={"/?run=" + encodeURIComponent(t.workflow_id)}>{titleOf(t.query)}</Link>
+            </p>
+          ))}
+        </details>
+      )}
       {form}
       <Drawer
         open={!!picked}

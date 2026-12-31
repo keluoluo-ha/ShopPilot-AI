@@ -5,6 +5,7 @@ import type {
   ApiResponse,
   ContentJob,
   ContentJobEvent,
+  FinalReport,
   FinancePreview,
   InsightReport,
   MetricsQueryResult,
@@ -71,7 +72,13 @@ export const api = {
     return request<FinancePreview>(`/metrics/finance?${params}`, { signal });
   },
 
-  startWorkflow: (payload: { query: string; shop_id: number; market: string; currency: string }) =>
+  startWorkflow: (payload: {
+    query: string;
+    shop_id: number;
+    market: string;
+    currency: string;
+    conversation_id?: string;
+  }) =>
     request<WorkflowStartResult>("/workflows", {
       method: "POST",
       body: JSON.stringify(payload),
@@ -150,6 +157,18 @@ export const api = {
     ),
 
   getTrace: (workflowId: string) => request<WorkflowTrace>(`/workflows/${workflowId}/trace`),
+
+  getConversation: (conversationId: string) =>
+    request<{
+      conversation_id: string;
+      turns: {
+        workflow_id: string;
+        query: string;
+        status: string;
+        final_report: FinalReport | null;
+        started_at: string;
+      }[];
+    }>(`/workflows/conversations/${encodeURIComponent(conversationId)}`),
 
   getSnapshot: (workflowId: string) =>
     request<WorkflowSnapshot>(`/workflows/${workflowId}/snapshot`),

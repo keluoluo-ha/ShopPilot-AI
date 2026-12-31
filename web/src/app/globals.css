@@ -645,3 +645,329 @@ body {
     font-size: 13px;
   }
 }
+
+.studioPage {
+  background:
+    radial-gradient(circle at 16% 0%, #e6f1ff 0%, transparent 44%),
+    radial-gradient(circle at 90% 6%, #edf4ff 0%, transparent 38%),
+    #f8fbff;
+  margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
+  padding: 36px var(--gutter) 48px;
+  min-height: calc(100vh - 66px);
+}
+.studioHero {
+  max-width: 1080px;
+  margin: 0 auto 24px;
+  text-align: center;
+}
+.studioEyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--primary);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.studioHero h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.studioHero p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.studioAlert {
+  max-width: 1080px;
+  margin: 0 auto 16px;
+}
+.studioComposer {
+  max-width: 1080px;
+  margin: 0 auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px #3273d30c;
+  overflow: hidden;
+}
+.studioComposerBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #f2f7ff;
+  border-bottom: 1px solid var(--line);
+}
+.studioChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #dfedff;
+  color: #1557c3;
+}
+.studioChipPrimary {
+  background: var(--primary);
+  color: white;
+}
+.studioChipSoft {
+  background: #edf6ff;
+  color: #205ecd;
+}
+.studioBarRight {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+}
+.studioProviderTag {
+  color: var(--muted);
+}
+.studioStatus {
+  color: #09977b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.studioStatus i,
+.studioDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #09977b;
+}
+.studioComposerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+}
+.studioLanes {
+  padding: 14px;
+  background: #f5faff;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.studioLane {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #405877;
+  font-size: 13px;
+  text-align: left;
+}
+.studioLane + .studioLane {
+  margin-top: 4px;
+}
+.studioLane.active {
+  background: #dfedff;
+  border-color: #92bdff;
+  color: #1557c3;
+  font-weight: 600;
+}
+.studioLaneMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.studioLaneIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #e7f1ff;
+  color: var(--primary);
+  font-size: 14px;
+}
+.studioLane.active .studioLaneIcon {
+  background: var(--primary);
+  color: white;
+}
+.studioLaneCount {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 16px;
+  color: #8298b8;
+  background: #e7f1ff;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.studioLane.active .studioLaneCount {
+  color: #1557c3;
+  background: #ffffffb5;
+}
+.studioLaneDivider {
+  height: 1px;
+  background: var(--line);
+  margin: 10px 4px 8px;
+}
+.studioLaneNote {
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--muted);
+  padding: 0 10px;
+  overflow-wrap: anywhere;
+}
+.studioEditor {
+  padding: 16px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.studioPrompt textarea {
+  font-size: 13px;
+  line-height: 22px;
+  border-color: var(--line);
+  border-radius: 12px;
+  resize: none;
+}
+.studioPrompt:focus-within textarea {
+  border-color: #4285ef;
+}
+.studioLaneDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.studioParams {
+  max-width: 560px;
+}
+.studioEditorFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+.studioEditorCount {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8298b8;
+}
+.studioComposerFoot {
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+  background: #fbfdff;
+}
+.studioFootStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.studioFootControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.studioGenerateBtn {
+  margin-left: auto;
+  font-weight: 600;
+}
+.studioFootHint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #8298b8;
+}
+.studioWorkflowId {
+  margin-left: auto;
+  font-size: 11px;
+}
+.studioSectionHead {
+  max-width: 1080px;
+  margin: 20px auto 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.studioSectionHead strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.studioSectionHead span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.studioSectionHead button {
+  margin-left: auto;
+}
+.studioArtifacts {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.studioArtifactPath {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.studioDetail {
+  max-width: 1080px;
+  margin: 16px auto 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.studioTwoCols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+@media (max-width: 760px) {
+  .studioPage {
+    padding-top: 20px;
+  }
+  .studioHero h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .studioComposerGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studioLanes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .studioLane {
+    width: auto;
+  }
+  .studioLaneMain > span:last-child,
+  .studioLaneDivider,
+  .studioLaneNote {
+    display: none;
+  }
+  .studioGenerateBtn {
+    margin-left: 0;
+  }
+}

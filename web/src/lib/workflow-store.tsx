@@ -4,7 +4,7 @@
 // The SSE subscriptions run here (in the root provider), not inside page
 // components, so switching pages never loses a running workflow's progress.
 
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
 import type { FinalReport, TraceEvent, WorkflowTrace } from "@/lib/types";
@@ -43,12 +43,14 @@ interface WorkflowStore {
   financeFilter: FinanceFilter;
   setFinanceFilter: (filter: FinanceFilter) => void;
   exchanges: AnalystExchange[];
+  conversationId: string | null;
   busy: boolean;
   startQuery: (
     question: string,
     shopId: number,
     currency: string,
     market?: string,
+    conversationId?: string,
   ) => Promise<{ id?: string; error?: string }>;
   workspace: WorkspaceView | null;
   openWorkflow: (workflowId: string) => Promise<void>;
@@ -63,11 +65,20 @@ export function useWorkflowStore(): WorkflowStore {
   return store;
 }
 
+const CONVERSATION_KEY = "selleros.conversation.v1";
+
 export function WorkflowProvider({ children }: { children: React.ReactNode }) {
   const [financeFilter, setFinanceFilter] = useState<FinanceFilter>({});
   const [exchanges, setExchanges] = useState<AnalystExchange[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : window.localStorage.getItem(CONVERSATION_KEY),
+  );
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null);
   const streams = useRef(new Map<string, AbortController>());
+
+  useEffect(() => {
+    if (conversationId) window.localStorage.setItem(CONVERSATION_KEY, conversationId);
+  }, [conversationId]);
 
   const patchExchange = useCallback(
     (workflowId: string, update: (exchange: AnalystExchange) => AnalystExchange) => {
@@ -153,13 +164,20 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
   );
 
   const startQuery = useCallback(
-    async (question: string, shopId: number, currency: string, market = "TH") => {
+    async (
+      question: string,
+      shopId: number,
+      currency: string,
+      market = "TH",
+      conversationId?: string,
+    ) => {
       try {
         const started = await api.startWorkflow({
           query: question,
           shop_id: shopId,
           market,
           currency,
+          conversation_id: conversationId,
         });
         setExchanges((prev) => [
           {
@@ -175,6 +193,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
           ...prev,
         ]);
         void track(started.workflow_id);
+        if (started.conversation_id) setConversationId(started.conversation_id);
         return { id: started.workflow_id };
       } catch (e) {
         setExchanges((prev) => [
@@ -259,6 +278,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     <WorkflowContext.Provider
       value={{
         exchanges,
+        conversationId,
         busy,
         startQuery,
         workspace,

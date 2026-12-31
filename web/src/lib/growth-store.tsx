@@ -10,6 +10,16 @@ import { useWorkflowStore } from "@/lib/workflow-store";
 
 const STORAGE_KEY = "selleros.growth-studio.v1";
 
+export function saveGrowthState(patch: Partial<PersistedState>): void {
+  if (typeof window === "undefined") return;
+  try {
+    const current = loadState();
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+  } catch {
+    // storage unavailable
+  }
+}
+
 export interface GrowthDraft {
   productId: number;
   shopId: number;
@@ -82,22 +92,38 @@ export function GrowthStudioProvider({ children }: { children: React.ReactNode }
   }, [state]);
 
   const setDraft = useCallback((patch: Partial<GrowthDraft>) => {
-    setState((prev) => ({ ...prev, draft: { ...prev.draft, ...patch } }));
+    setState((prev) => {
+      const next = { ...prev, draft: { ...prev.draft, ...patch } };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
   }, []);
 
   const setJobId = useCallback((jobId: string | null) => {
-    setState((prev) => ({ ...prev, jobId }));
+    setState((prev) => {
+      const next = { ...prev, jobId };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
   }, []);
 
   const clearWorkflow = useCallback(() => {
-    setState((prev) => ({ ...prev, workflowId: null, jobId: null }));
+    setState((prev) => {
+      const next = { ...prev, workflowId: null, jobId: null };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
   }, []);
 
   const selectWorkflow = useCallback(
     async (workflowId: string) => {
       const trimmed = workflowId.trim();
       if (!trimmed) return;
-      setState((prev) => ({ ...prev, workflowId: trimmed, jobId: null }));
+      setState((prev) => {
+        const next = { ...prev, workflowId: trimmed, jobId: null };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
       await openWorkflow(trimmed);
     },
     [openWorkflow],

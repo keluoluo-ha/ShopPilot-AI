@@ -7,7 +7,7 @@ Next.js + TypeScript + Ant Design + ECharts 前端。
 ```bash
 cd web
 npm install
-npm run dev     # http://localhost:3000
+npm run dev     # http://localhost:3001
 ```
 
 后端需要同时运行在 `http://localhost:8000`（`uvicorn apps.api.main:app --reload`）。
