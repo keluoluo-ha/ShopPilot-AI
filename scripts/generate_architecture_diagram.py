@@ -220,7 +220,7 @@ def build():
         1452,
         708,
         99,
-        "PostgreSQL + pgvector",
+        "PostgreSQL",
         ("店铺、商品、订单、库存、日指标、语义视图", "工作流、财务、内容任务、审计、日报与授权记录"),
         BLUE,
     )
