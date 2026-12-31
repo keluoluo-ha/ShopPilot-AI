@@ -36,3 +36,8 @@ Thumbs.db
 logs/
 data/
 .workbuddy/
+
+# Generated docs & local runtime outputs (not versioned)
+docs/
+workplace/
+baseline_tests.txt
