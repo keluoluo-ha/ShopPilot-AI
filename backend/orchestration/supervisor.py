@@ -48,6 +48,7 @@ from backend.orchestration.state import (
     TimeRange,
 )
 from backend.services.model_router.providers.base import Message
+from backend.services.skills import catalog, resource_paths, select_skills
 from backend.services.model_router.router import ModelRouter
 from backend.tools.gateway import ToolGateway
 from backend.tools.registry import ToolContext
@@ -64,14 +65,6 @@ _FINANCE_TERMS = re.compile(
     r"|\b(?:finance|financial|settlements?|fees?|commissions?|revenue|income|"
     r"cash[\s-]?flows?|(?:refund|shipping|logistics)[\s-]+costs?|margins?|profits?)\b",
     re.IGNORECASE | re.ASCII,
-)
-
-_HANDBOOK_TERMS = re.compile(
-    r"运营手册|手册|选品标准|选品目标|测品|初测|复测|放大|稳定管理|价值链|单品利润|"
-    r"单日利润|单月利润|拒收|仓储费|海外仓|达人佣金设置|运营规则|运营规范|SOP|"
-    r"净利|模块分工|风险承担|handbook|operations manual|operating rules|"
-    r"product selection|testing budget",
-    re.IGNORECASE,
 )
 
 # ----------------------------------------------------------------------- runtime
@@ -148,9 +141,7 @@ def make_nodes(
                 intent = Intent.model_validate(json.loads(reply.content[start : end + 1]))
         except Exception:  # noqa: BLE001 - heuristic fallback keeps the workflow alive
             intent = Intent(task_type="general_analysis", confidence=0.3)
-        if _HANDBOOK_TERMS.search(query) and intent.task_type == "general_analysis":
-            intent.task_type = "handbook_lookup"
-        if _FINANCE_TERMS.search(query) and not _HANDBOOK_TERMS.search(query):
+        if _FINANCE_TERMS.search(query) or intent.task_type == "finance_analysis":
             if intent.task_type == "general_analysis":
                 intent.task_type = "finance_analysis"
             today = None
@@ -184,6 +175,14 @@ def make_nodes(
                     logger.warning("finance_timezone_unavailable", shop=state["shop_id"])
             intent.time_range = finance_period(query, intent.time_range, today)
         await runtime.emit("intent_parsed", intent.model_dump(mode="json"))
+        logger.info(
+            "flow_intent",
+            workflow_id=state["workflow_id"],
+            task_type=intent.task_type,
+            confidence=intent.confidence,
+            entities=intent.entities,
+            time_range=intent.time_range.model_dump(mode="json"),
+        )
         return {"intent": intent.model_dump(mode="json"), "updated_at": _now()}
 
     async def plan(state: SellerOSState) -> dict[str, Any]:
@@ -194,8 +193,10 @@ def make_nodes(
         if evaluations:
             feedback = f"\nPrevious evaluation feedback: {evaluations[-1].get('feedback', '')}"
         prompt = (
-            f"{PLANNER_PROMPT}\n\nUser request: {query}\n"
-            f"Intent: {json.dumps(intent, ensure_ascii=False)}{feedback}"
+            f"{PLANNER_PROMPT}\n\n用简体中文填写 reasoning 和 description。\n\nUser request: {query}\n"
+            f"Intent: {json.dumps(intent, ensure_ascii=False)}{feedback}\n"
+            "Available SOPs (use their domain agents for procedural tasks): "
+            + ", ".join(f"{s.name}: {s.description}" for s in catalog().values())
         )
         parsed: PlanSchema | None = None
         content_keywords = (
@@ -210,9 +211,7 @@ def make_nodes(
             "广告",
             "素材",
         )
-        if not any(word in query.lower() for word in content_keywords) or _HANDBOOK_TERMS.search(
-            query
-        ):
+        if not any(word in query.lower() for word in content_keywords):
             try:
                 reply = await runtime.router.chat(
                     "supervisor", [Message(role="user", content=prompt)], agent_name="supervisor"
@@ -222,12 +221,25 @@ def make_nodes(
                 parsed = None
         parsed = _resolve_plan(query, parsed)
         tasks = parsed.to_task_nodes()
+        for task in tasks:
+            task.skill = next((s.name for s in select_skills(query)
+                               if task.agent.value in s.agents), None)
+        plan_data = parsed.model_dump(mode="json")
+        for item, task in zip(plan_data["tasks"], tasks, strict=True):
+            item["skill"] = task.skill
         await runtime.emit(
             "plan_created",
             {"reasoning": parsed.reasoning, "tasks": [t.model_dump(mode="json") for t in tasks]},
         )
+        logger.info(
+            "flow_plan",
+            workflow_id=state["workflow_id"],
+            reasoning=parsed.reasoning,
+            tasks=[{"task_key": t.task_key, "agent": t.agent.value, "skill": t.skill, "description": t.description} for t in tasks],
+            skills=sorted({t.skill for t in tasks if t.skill}),
+        )
         return {
-            "execution_plan": parsed.model_dump(mode="json"),
+            "execution_plan": plan_data,
             "task_dag": [t.model_dump(mode="json") for t in tasks],
             "requires_replanning": False,
             "updated_at": _now(),
@@ -237,7 +249,9 @@ def make_nodes(
         tasks = _tasks(state)
         validation = validate_dag(list(tasks.values()), available_agents=available_agents())
         if validation.valid:
+            logger.info("flow_plan_validated", workflow_id=state["workflow_id"], tasks=sorted(tasks))
             return {}
+        logger.warning("flow_plan_invalid", workflow_id=state["workflow_id"], errors=validation.errors)
         await runtime.emit("plan_invalid", {"errors": validation.errors})
         return {
             "errors": [{"stage": "validate_plan", "message": e} for e in validation.errors],
@@ -304,11 +318,60 @@ def make_nodes(
                     end=(state.get("intent") or {}).get("time_range", {}).get("end"),
                 ),
                 upstream_results=upstream,
+                skill=task.skill,
+            )
+            logger.info(
+                "flow_task_started",
+                workflow_id=state["workflow_id"],
+                task=task.task_key,
+                agent=task.agent.value,
+                skill=task.skill,
+                description=task.description,
             )
             await runtime.emit(
-                "task_started", {"task_key": task.task_key, "agent": task.agent.value}
+                "task_started",
+                {
+                    "task_key": task.task_key,
+                    "agent": task.agent.value,
+                    "skill": agent_input.skill,
+                },
             )
             try:
+                if task.skill:
+                    selected = [s for s in select_skills(agent_input.user_query)
+                                if task.agent.value in s.agents]
+                    agent_input.auxiliary_skills = [s.name for s in selected if s.name != task.skill]
+                    logger.info(
+                        "flow_skills_selected",
+                        workflow_id=state["workflow_id"],
+                        task=task.task_key,
+                        agent=task.agent.value,
+                        primary_skill=task.skill,
+                        auxiliary_skills=agent_input.auxiliary_skills,
+                        all_skills=[s.name for s in selected],
+                    )
+                    for skill in selected:
+                        resources = resource_paths(skill.name, agent_input.user_query)
+                        await runtime.emit("skill_loaded", {
+                            "task_key": task.task_key, "skill": skill.name,
+                            "resources": resources,
+                        })
+                        logger.info(
+                            "flow_skill_loaded",
+                            workflow_id=state["workflow_id"],
+                            task=task.task_key,
+                            agent=task.agent.value,
+                            skill=skill.name,
+                            resources=resources,
+                        )
+                logger.info(
+                    "flow_agent_running",
+                    workflow_id=state["workflow_id"],
+                    task=task.task_key,
+                    agent=task.agent.value,
+                    skill=task.skill,
+                    auxiliary_skills=agent_input.auxiliary_skills,
+                )
                 runner = factory(task.agent, context)
                 output = await runner.run(agent_input)
                 status = output.status
@@ -321,10 +384,24 @@ def make_nodes(
                 }
                 if output.finance is not None:
                     artifact["finance"] = output.finance.model_dump(mode="json")
+                if task.skill:
+                    artifact["skills"] = [task.skill, *agent_input.auxiliary_skills]
             except Exception as exc:  # noqa: BLE001 - a task never crashes the workflow
-                logger.warning("task_failed", task=task.task_key, error=str(exc))
+                logger.warning("task_failed", workflow_id=state["workflow_id"], task=task.task_key, error=str(exc))
                 status, summary, error, artifact = "failed", "", f"{type(exc).__name__}: {exc}", {}
 
+            logger.info(
+                "flow_agent_finished",
+                workflow_id=state["workflow_id"],
+                task=task.task_key,
+                agent=task.agent.value,
+                status=status,
+                summary=summary[:800],
+                findings=[f.get("claim", "")[:200] for f in artifact.get("findings", [])],
+                recommendations=[r.get("action", "")[:200] for r in artifact.get("recommendations", [])],
+                skills=artifact.get("skills"),
+                error=error,
+            )
             run_id = str(uuid.uuid4())
             ref = AgentResultRef(
                 agent=task.agent,
@@ -391,6 +468,18 @@ def make_nodes(
             )
         replan = final.should_replan and state.get("replan_count", 0) < runtime.max_replans
         await runtime.emit("evaluated", {**final.model_dump(mode="json"), "will_replan": replan})
+        logger.info(
+            "flow_evaluated",
+            workflow_id=state["workflow_id"],
+            task_completed=final.task_completed,
+            data_accuracy=final.data_accuracy,
+            evidence_score=final.evidence_score,
+            business_logic_valid=final.business_logic_valid,
+            should_replan=final.should_replan,
+            will_replan=replan,
+            issues=final.issues,
+            feedback=final.feedback,
+        )
         return {
             "evaluation_results": [final.model_dump(mode="json")],
             "evaluation_passed": final.task_completed and not final.should_replan,
@@ -411,6 +500,7 @@ def make_nodes(
                 "findings": value.get("findings", []),
                 "metrics": value.get("metrics", {}),
                 "recommendations": value.get("recommendations", []),
+                **({"skills": value["skills"]} if "skills" in value else {}),
                 "confidence": value.get("confidence", "medium"),
                 **value.get("finance", {}),
             }
@@ -427,6 +517,13 @@ def make_nodes(
             "errors": state.get("errors", [])[-5:],
         }
         await runtime.emit("report_ready", {"status": report["status"]})
+        logger.info(
+            "flow_report_ready",
+            workflow_id=state["workflow_id"],
+            status=report["status"],
+            sections=[{"task_key": s["task_key"], "agent": s["agent"]} for s in sections],
+            failed_tasks=report["failed_tasks"],
+        )
         return {"final_report": report, "updated_at": _now()}
 
     return {
@@ -464,18 +561,6 @@ def _finance_task(query: str, key: str = "finance_analysis") -> PlannedTask:
     )
 
 
-def _handbook_task(query: str, key: str = "handbook_lookup") -> PlannedTask:
-    return PlannedTask(
-        task_key=key,
-        agent=AgentName.ANALYTICS,
-        description=(
-            "Search the internal TK operations handbook in PostgreSQL via "
-            f"search_knowledge and answer with line references: {query[:1500]}"
-        ),
-        critical=True,
-    )
-
-
 def _supplement_task(
     plan: PlanSchema, query: str, base_key: str, make: Callable[[str, str], PlannedTask]
 ) -> PlanSchema:
@@ -490,15 +575,10 @@ def _supplement_task(
 
 
 def _resolve_plan(query: str, plan: PlanSchema | None) -> PlanSchema:
-    """Preserve planned tasks, supplementing handbook / finance tasks if omitted."""
+    """Preserve planned tasks, supplementing finance tasks if omitted."""
     if plan is None:
         return _heuristic_plan(query)
-    if _HANDBOOK_TERMS.search(query) and not any(
-        t.agent == AgentName.ANALYTICS and "search_knowledge" in t.description
-        for t in plan.tasks
-    ):
-        plan = _supplement_task(plan, query, "handbook_lookup", _handbook_task)
-    if _FINANCE_TERMS.search(query) and not _HANDBOOK_TERMS.search(query):
+    if _FINANCE_TERMS.search(query):
         if not any(t.agent == AgentName.FINANCE for t in plan.tasks):
             plan = _supplement_task(plan, query, "finance_analysis", _finance_task)
     return plan
@@ -551,8 +631,6 @@ def _heuristic_plan(query: str) -> PlanSchema:
         add("influencer_angles", "influencer", f"Suggest creator types and angles: {query[:1500]}")
     if any(w in lowered for w in ("广告", "ads", "ad creative", "素材", "标题")):
         add("ad_creative", "ads", f"Generate mock ad creative, hooks and risks: {query[:1500]}")
-    if _HANDBOOK_TERMS.search(query):
-        tasks.append(_handbook_task(query))
     elif finance_matches:
         tasks.append(_finance_task(query))
     if not tasks:

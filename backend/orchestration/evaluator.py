@@ -121,7 +121,8 @@ async def evaluate_with_judge(
     prompt = (
         "You are an evaluator. The user asked:\n"
         f"{query}\n\nAgent results:\n{summaries}\n\n"
-        "Score business logic and groundedness. Return ONLY JSON: "
+        "Score business logic and groundedness. "
+        "用简体中文填写 feedback。Return ONLY JSON: "
         '{"business_logic_valid": bool, "should_replan": bool, "feedback": str}'
     )
     try:

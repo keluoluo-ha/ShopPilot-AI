@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -35,6 +36,7 @@ logger = structlog.get_logger(__name__)
 
 SSE_POLL_SECONDS = 1.0
 SSE_KEEPALIVE_SECONDS = 15.0
+CONTEXT_MARK = "\n\n【上轮任务背景】"
 
 
 class StartWorkflowRequest(BaseModel):
@@ -42,6 +44,7 @@ class StartWorkflowRequest(BaseModel):
     shop_id: int = Field(ge=1)
     market: str = "TH"
     currency: str = "THB"
+    conversation_id: str | None = None
 
 
 def _engine(session: AsyncSession) -> WorkflowEngine:
@@ -84,10 +87,12 @@ async def start_workflow(
     session: AsyncSession = Depends(get_session),
 ) -> ApiResponse[dict[str, Any]]:
     engine = _engine(session)
+    conversation_id = payload.conversation_id or f"conv_{uuid.uuid4().hex[:16]}"
     workflow_id = await engine.start(
         tenant_id=tenant_id,
         shop_id=payload.shop_id,
         user_query=payload.query,
+        conversation_id=conversation_id,
     )
     await session.commit()
     asyncio.create_task(
@@ -100,7 +105,45 @@ async def start_workflow(
             currency=payload.currency,
         )
     )
-    return ApiResponse.ok({"workflow_id": workflow_id, "status": "running"})
+    logger.info(
+        "flow_submitted",
+        workflow_id=workflow_id,
+        conversation_id=conversation_id,
+        tenant_id=tenant_id,
+        shop_id=payload.shop_id,
+        query=payload.query,
+    )
+    return ApiResponse.ok(
+        {"workflow_id": workflow_id, "conversation_id": conversation_id, "status": "running"}
+    )
+
+
+@router.get("/conversations/{conversation_id}")
+async def get_conversation(
+    conversation_id: str,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+) -> ApiResponse[dict[str, Any]]:
+    runs = await WorkflowService(session).list_runs(
+        tenant_id, limit=100, conversation_id=conversation_id
+    )
+    runs = [run for run in runs if run.conversation_id == conversation_id]
+    runs.reverse()
+    return ApiResponse.ok(
+        {
+            "conversation_id": conversation_id,
+            "turns": [
+                {
+                    "workflow_id": run.workflow_id,
+                    "query": run.user_query.split(CONTEXT_MARK)[0],
+                    "status": run.status,
+                    "final_report": run.final_report,
+                    "started_at": run.started_at,
+                }
+                for run in runs
+            ],
+        }
+    )
 
 
 @router.get("")
@@ -114,6 +157,7 @@ async def list_workflows(
         [
             {
                 "workflow_id": run.workflow_id,
+                "conversation_id": run.conversation_id,
                 "status": run.status,
                 "query": run.user_query,
                 "replan_count": run.replan_count,

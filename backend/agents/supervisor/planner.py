@@ -16,6 +16,7 @@ class PlannedTask(BaseModel):
     description: str = Field(min_length=1, max_length=2000)
     dependencies: list[str] = Field(default_factory=list)
     critical: bool = False
+    skill: str | None = None
 
 
 class PlanSchema(BaseModel):
@@ -59,10 +60,7 @@ def parse_plan(text: str) -> PlanSchema | None:
 
 PLANNER_PROMPT = """You are the Planner of a multi-agent commerce analytics system.
 Split the user's request into independent, parallelizable tasks for these agents:
-- analytics: metrics, trends, anomalies, GMV decomposition (needs shop metrics);
-  also internal handbook / SOP questions (profit-chain rules, operating standards,
-  product-selection targets, testing budgets, warehouse and settlement rules) — only
-  analytics may search the PostgreSQL handbook via search_knowledge
+- analytics: metrics, trends, anomalies, GMV decomposition (needs shop metrics)
 - product: product rankings, SKUs, stock, pricing
 - research: market/category context, web search
 - operations: orders, returns, inventory risk
@@ -75,9 +73,6 @@ Split the user's request into independent, parallelizable tasks for these agents
 Rules:
 - 1 to 6 tasks, only include agents that are actually needed.
 - Route financial analysis to finance. Keep separate product or creative tasks when requested.
-- Route handbook / SOP / operating-rule questions to analytics (task_key e.g.
-  handbook_lookup) with a description telling it to call search_knowledge; handbook
-  rules are not live shop metrics, so do not route them to finance.
 - For finance, use only verified tool data and report missing figures as unavailable.
 - task_key: lowercase snake_case, unique.
 - dependencies: only reference earlier task keys; at most depth 3.

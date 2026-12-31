@@ -539,24 +539,6 @@ async def get_competitor_info(context: ToolContext, args: dict[str, Any]) -> dic
     }
 
 
-async def search_knowledge(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
-    """Search the tenant's active PostgreSQL handbook chunks (Analytics only)."""
-    from backend.services.knowledge import search_knowledge_chunks
-
-    query = str(args["query"]).strip()
-    limit = min(int(args.get("limit", 5)), 10)
-    results = await search_knowledge_chunks(
-        context.session, tenant_id=context.tenant_id, query=query, limit=limit
-    )
-    return {
-        "query": query,
-        "items": results,
-        "evidence_refs": [r["evidence_ref"] for r in results],
-        "available": bool(results),
-        "source": "postgresql:knowledge_chunks",
-    }
-
-
 async def get_product_content_inputs(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     """Verified product facts used by content, influencer and ads agents."""
     limit = min(int(args.get("limit", 5)), 20)
@@ -697,7 +679,6 @@ async def generate_ad_creative(context: ToolContext, args: dict[str, Any]) -> di
 
 
 __all__ = [
-    "search_knowledge",
     "query_metrics",
     "decompose_gmv_change",
     "detect_anomalies",

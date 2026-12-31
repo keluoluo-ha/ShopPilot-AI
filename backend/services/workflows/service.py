@@ -36,10 +36,12 @@ class WorkflowService:
         shop_id: int,
         user_query: str,
         user_id: int | None = None,
+        conversation_id: str | None = None,
     ) -> WorkflowRun:
         run = WorkflowRun(
             tenant_id=tenant_id,
             workflow_id=workflow_id,
+            conversation_id=conversation_id,
             shop_id=shop_id,
             user_id=user_id,
             status="running",
@@ -64,14 +66,16 @@ class WorkflowService:
             raise NotFoundError(f"Workflow {workflow_id} not found")
         return run
 
-    async def list_runs(self, tenant_id: int, *, limit: int = 20) -> list[WorkflowRun]:
+    async def list_runs(
+        self, tenant_id: int, *, limit: int = 20, conversation_id: str | None = None
+    ) -> list[WorkflowRun]:
+        query = select(WorkflowRun).where(WorkflowRun.tenant_id == tenant_id)
+        if conversation_id:
+            query = query.where(WorkflowRun.conversation_id == conversation_id)
         return list(
             (
                 await self._session.execute(
-                    select(WorkflowRun)
-                    .where(WorkflowRun.tenant_id == tenant_id)
-                    .order_by(WorkflowRun.started_at.desc())
-                    .limit(limit)
+                    query.order_by(WorkflowRun.started_at.desc()).limit(limit)
                 )
             )
             .scalars()
@@ -232,6 +236,7 @@ class WorkflowService:
         return {
             "workflow_id": workflow_id,
             "status": run.status,
+            "conversation_id": run.conversation_id,
             "user_query": run.user_query,
             "intent": run.intent,
             "execution_plan": run.execution_plan,
@@ -264,6 +269,7 @@ class WorkflowService:
                     "tool": t.tool_name,
                     "status": t.status,
                     "arguments": t.arguments,
+                    "result_preview": t.result_preview,
                     "evidence_refs": t.result_preview.get("evidence_refs", []),
                     "latency_ms": t.latency_ms,
                     "error": t.error,

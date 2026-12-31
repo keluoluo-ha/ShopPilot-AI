@@ -68,14 +68,24 @@ class WorkflowEngine:
         currency: str = "",
         user_id: int | None = None,
         workflow_id: str | None = None,
+        conversation_id: str | None = None,
     ) -> str:
         workflow_id = workflow_id or f"wf_{uuid.uuid4().hex[:24]}"
+        structlog.contextvars.bind_contextvars(workflow_id=workflow_id, tenant_id=tenant_id)
+        logger.info(
+            "flow_started",
+            workflow_id=workflow_id,
+            tenant_id=tenant_id,
+            shop_id=shop_id,
+            query=user_query,
+        )
         await self._workflows.create_run(
             tenant_id=tenant_id,
             workflow_id=workflow_id,
             shop_id=shop_id,
             user_query=user_query,
             user_id=user_id,
+            conversation_id=conversation_id,
         )
         return workflow_id
 
@@ -83,6 +93,7 @@ class WorkflowEngine:
         self, tenant_id: int, workflow_id: str
     ) -> Callable[[str, dict[str, Any]], Awaitable[None]]:
         async def sink(event: str, data: dict[str, Any]) -> None:
+            logger.info("flow_event", workflow_id=workflow_id, event_name=event, data=data)
             await self._workflows.append_event(tenant_id, workflow_id, event, data)
             # Commit per event so the SSE stream sees progress while the run is live.
             await self._session.commit()
@@ -250,6 +261,13 @@ class WorkflowEngine:
                 replan_count=int(final_state.get("replan_count", 0)),
                 intent=final_state.get("intent") or {},
                 execution_plan=final_state.get("execution_plan") or {},
+            )
+            logger.info(
+                "flow_completed",
+                workflow_id=workflow_id,
+                status=status,
+                replan_count=int(final_state.get("replan_count", 0)),
+                agents=[r.get("agent") for r in final_state.get("agent_results", {}).values()],
             )
         except Exception as exc:  # noqa: BLE001 - the run is recorded as failed
             logger.exception("workflow_failed", workflow_id=workflow_id)

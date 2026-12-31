@@ -114,6 +114,18 @@ class ToolGateway:
                 key: value for key, value in (data or {}).items() if len(str(value)) < 500
             }
             self._audit.append(record)
+            logger.info(
+                "flow_tool_call",
+                workflow_id=context.workflow_id,
+                task=context.task_key,
+                agent=context.agent.value,
+                tool=tool_name,
+                arguments=arguments,
+                status=status,
+                latency_ms=record.latency_ms,
+                error=error,
+                result_preview=record.result_preview,
+            )
             return ToolResult(ok=status == "ok", data=data or {}, error=error, record=record)
 
         try:
