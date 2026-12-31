@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from typing import Any
 
 import pytest
@@ -49,7 +51,8 @@ async def test_relative_month_applies_to_non_finance_queries() -> None:
         user_query="分析本月 GMV 趋势、退货风险，并给出内容运营建议",
     )
     result = await make_nodes(runtime)["intent_parse"](state)
-    assert result["intent"]["time_range"] == {"start": "2026-12-01", "end": "2026-12-28"}
+    today = datetime.now(ZoneInfo("Asia/Bangkok")).date()
+    assert result["intent"]["time_range"] == {"start": today.replace(day=1).isoformat(), "end": today.isoformat()}
     assert result["intent"]["task_type"] == "comprehensive_analysis"
 
 

@@ -31,7 +31,7 @@ def test_card_payload_is_interactive_with_fields_and_link() -> None:
             body="GMV: 100",
             message_type=CARD,
             fields=[("市场", "TH"), ("GMV", "100")],
-            link="http://localhost:3000/reports",
+            link="http://localhost:3001/reports",
         )
     )
     assert payload["msg_type"] == "interactive"

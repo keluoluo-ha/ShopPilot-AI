@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import Iterator
+from pathlib import Path
 
 import httpx
 import pytest
@@ -12,6 +13,7 @@ from apps.api.main import create_app
 from backend.core.config import Settings
 from backend.core.errors import ExternalServiceError, NotConfiguredError
 from backend.integrations.video import MockVideoProvider, VideoRenderRequest
+from backend.integrations.video.download import save_video_to_workplace
 from backend.integrations.video.factory import get_video_provider, reset_video_provider
 from backend.orchestration.supervisor import _heuristic_plan
 
@@ -21,7 +23,7 @@ REQUEST = VideoRenderRequest("vid_test", "商品展示", [{"scene": 1}], 10, 1, 
 
 
 @pytest.fixture(autouse=True)
-def settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[Settings]:
+def settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Settings]:
     config = Settings(
         video_provider="seedance",
         seedance_api_key="test-key",
@@ -32,7 +34,13 @@ def settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[Settings]:
         seedance_timeout_seconds=10,
     )
     config.seedance_poll_seconds = 0.001
+    config.video_dir = Path(tmp_path)
     monkeypatch.setattr("backend.integrations.video.factory.get_settings", lambda: config)
+    monkeypatch.setattr("backend.integrations.video.download.get_settings", lambda: config)
+    monkeypatch.setattr(
+        "backend.services.content.jobs.save_video_to_workplace",
+        lambda url, job_id: save_video_to_workplace(url, job_id),
+    )
     reset_video_provider()
     yield config
     reset_video_provider()
@@ -152,7 +160,7 @@ async def test_no_create_retry() -> None:
     ],
 )
 @respx.mock
-async def test_job_api(monkeypatch: pytest.MonkeyPatch, remote: str, terminal: str) -> None:
+async def test_job_api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, remote: str, terminal: str) -> None:
     class Store:
         data: dict[str, str] = {}
 
@@ -173,6 +181,7 @@ async def test_job_api(monkeypatch: pytest.MonkeyPatch, remote: str, terminal: s
 
     create = respx.post(URL).respond(200, json={"id": "cgt-1"})
     respx.get(URL + "/cgt-1").mock(side_effect=poll)
+    download = respx.get(VIDEO).respond(200, content=b"fake-mp4")
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=create_app()),
         base_url="http://test/api/v1/content/",
@@ -199,7 +208,11 @@ async def test_job_api(monkeypatch: pytest.MonkeyPatch, remote: str, terminal: s
         assert names == ["queued", "rendering", "rendering", terminal, "stream_end"]
         final = (await c.get(path)).json()["data"]
         assert final["status"] == terminal and create.call_count == 1
-        assert final["artifact_url"] == (VIDEO if terminal == "completed" else None)
+        if terminal == "completed":
+            assert download.called
+            assert final["artifact_url"].endswith(".mp4")
+        else:
+            assert final["artifact_url"] is None
 
 
 @pytest.mark.parametrize(
