@@ -13,11 +13,13 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 import structlog
 
 from backend.core.errors import ExternalServiceError, ValidationError
 from backend.core.redis import get_redis
-from backend.integrations.video import VideoProvider, VideoRenderRequest
+from backend.integrations.video import VideoProvider, VideoRenderRequest, VideoRenderResult
+from backend.integrations.video.download import save_video_to_workplace
 from backend.integrations.video.factory import get_video_provider
 
 logger = structlog.get_logger(__name__)
@@ -155,6 +157,23 @@ class ContentJobService:
                     currency=job.get("currency", ""),
                 )
             )
+            if result.artifact_url and result.artifact_url.startswith("https://"):
+                try:
+                    path = await save_video_to_workplace(result.artifact_url, job_id)
+                    result = VideoRenderResult(
+                        result.provider,
+                        result.status,
+                        str(path),
+                        f"{result.detail} · 已保存到本地 {path}",
+                    )
+                except (ValueError, httpx.HTTPError, OSError) as exc:
+                    logger.warning("content_job_download_failed", job_id=job_id, error=str(exc))
+                    result = VideoRenderResult(
+                        result.provider,
+                        result.status,
+                        result.artifact_url,
+                        f"{result.detail} · 本地保存失败，请使用临时链接下载",
+                    )
             await self._transition(
                 tenant_id,
                 job_id,
@@ -166,7 +185,7 @@ class ContentJobService:
         except ExternalServiceError as exc:
             await self._transition(tenant_id, job_id, "failed", exc.message)
         except Exception as exc:  # noqa: BLE001
-            logger.error("content_job_failed", job_id=job_id, error=type(exc).__name__)
+            logger.error("content_job_failed", job_id=job_id, error=type(exc).__name__, detail=str(exc))
             await self._transition(tenant_id, job_id, "failed", "视频任务异常，请检查服务日志")
 
     async def _transition(

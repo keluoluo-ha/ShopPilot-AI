@@ -123,58 +123,6 @@ async def detect_anomalies(context: ToolContext, args: dict[str, Any]) -> dict[s
     }
 
 
-async def search_knowledge(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
-    """In-memory handbook search over the archived Markdown (no DB in benchmarks)."""
-    import asyncio
-    from pathlib import Path
-
-    from backend.core.config import get_settings
-    from backend.services.knowledge import chunk_markdown, evidence_ref, tokenize_query
-
-    query = str(args.get("query", ""))
-    limit = min(int(args.get("limit", 5)), 10)
-    path = get_settings().handbook_path
-    text = await asyncio.to_thread(
-        Path(path).read_text, encoding="utf-8", errors="replace"
-    )
-    name = Path(path).name
-    terms = tokenize_query(query)
-    scored: list[tuple[float, Any]] = []
-    for chunk in chunk_markdown(text):
-        haystack = f"{chunk.section_path}\n{chunk.content}".lower()
-        score = 0.0
-        if len(query.strip()) >= 2 and query.strip().lower() in haystack:
-            score += 10.0
-        for term in terms:
-            score += min(haystack.count(term), 5) * 1.0
-            if term in chunk.section_path.lower():
-                score += 3.0
-        if score > 0:
-            scored.append((score, chunk))
-    scored.sort(key=lambda item: (-item[0], item[1].start_line))
-    items = [
-        {
-            "score": round(score, 3),
-            "document": name,
-            "version": 1,
-            "section_path": chunk.section_path,
-            "content": chunk.content,
-            "start_line": chunk.start_line,
-            "end_line": chunk.end_line,
-            "evidence_ref": evidence_ref(name, chunk.start_line, chunk.end_line),
-            "source_type": "knowledge",
-        }
-        for score, chunk in scored[:limit]
-    ]
-    return {
-        "query": query,
-        "items": items,
-        "evidence_refs": [item["evidence_ref"] for item in items],
-        "available": bool(items),
-        "source": "benchmark_handbook_markdown",
-    }
-
-
 async def scripted_tool(context: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     return {
         "items": [],
@@ -185,7 +133,6 @@ async def scripted_tool(context: ToolContext, args: dict[str, Any]) -> dict[str,
 
 
 BENCHMARK_HANDLERS = {
-    "search_knowledge": search_knowledge,
     "query_metrics": query_metrics,
     "decompose_gmv_change": decompose_gmv_change,
     "detect_anomalies": detect_anomalies,
