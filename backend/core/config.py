@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     app_env: str = "dev"
     api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
-    cors_origins: str = "http://localhost:3000"
+    cors_origins: str = "http://localhost:3001"
 
     database_url: str = Field(
         default="postgresql+asyncpg://selleros:selleros@localhost:5432/selleros"
@@ -55,8 +55,7 @@ class Settings(BaseSettings):
     notification_provider: str = "mock"
     feishu_webhook_url: str = ""
     reports_config_file: Path = Path("config/reports.yaml")
-    dashboard_base_url: str = "http://localhost:3000"
-    handbook_path: Path = Path("docs/knowledge/TK运营手册.md")
+    dashboard_base_url: str = "http://localhost:3001"
 
     video_provider: str = "mock"
     seedance_api_key: str = Field(default="", repr=False)
@@ -64,6 +63,8 @@ class Settings(BaseSettings):
     seedance_base_url: str = "https://ark.cn-beijing.volces.com/api/v3"
     seedance_create_path: str = "/contents/generations/tasks"
     seedance_query_path: str = "/contents/generations/tasks/{id}"
+    video_dir: Path = Path("workplace")
+
     seedance_poll_seconds: float = Field(default=5, ge=1, le=60)
     seedance_timeout_seconds: int = Field(default=1800, ge=1, le=86400)
 
