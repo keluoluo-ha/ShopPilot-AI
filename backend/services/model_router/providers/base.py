@@ -50,13 +50,6 @@ class ChatResult(BaseModel):
     cost_currency: str = "CNY"
 
 
-class EmbeddingResult(BaseModel):
-    embeddings: list[list[float]]
-    usage: Usage = Field(default_factory=Usage)
-    provider: str
-    model: str
-
-
 class ProviderError(Exception):
     """Base error for provider failures."""
 
@@ -93,9 +86,6 @@ class BaseProvider(ABC):
         temperature: float = 0.0,
         max_tokens: int | None = None,
     ) -> ChatResult: ...
-
-    @abstractmethod
-    async def embed(self, texts: list[str]) -> EmbeddingResult: ...
 
     async def aclose(self) -> None:  # pragma: no cover - optional cleanup
         return None

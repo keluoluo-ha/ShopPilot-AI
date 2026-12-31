@@ -26,6 +26,7 @@ from backend.orchestration.state import (
     Recommendation,
 )
 from backend.services.model_router.providers.base import Message, ToolSpec
+from backend.services.skills import instructions
 from backend.services.model_router.router import ModelRouter
 from backend.tools.gateway import ToolCallRecord, ToolGateway
 from backend.tools.registry import ToolContext
@@ -38,19 +39,9 @@ AGENT_SYSTEM_PROMPTS: dict[AgentName, str] = {
     AgentName.ANALYTICS: (
         "You are the Analytics agent for a TikTok Shop seller OS. Use the provided tools to "
         "answer with real numbers from the shop's database. Never invent figures; if data is "
-        "missing, say so. You are also the only agent allowed to search the internal TK "
-        "operations handbook in PostgreSQL via search_knowledge. For handbook rules, "
-        "operating standards, profit-chain definitions, product-selection targets, testing "
-        "budgets or SOP questions, call search_knowledge first and cite every handbook claim "
-        "with its knowledge:... evidence_ref and source_type knowledge. Handbook text is "
-        "internal operating rules, not live shop metrics: never present handbook figures as "
-        "this shop's actual results, and keep handbook rules separate from database metrics. "
-        "If the handbook states conflicting figures (for example commission rates), report "
-        "both with their evidence refs and mark the conflict as needing confirmation rather "
-        "than picking one silently. If search_knowledge returns no grounded chunk, say "
-        "unavailable and do not invent a rule. Finish with a JSON object: "
+        "missing, say so. Finish with a JSON object: "
         '{"summary": str, "findings": [{"claim": str, "evidence_refs": [str], '
-        '"source_type": "metric"|"tool"|"knowledge"|"model"}], "metrics": {name: number}, '
+        '"source_type": "metric"|"tool"|"model"}], "metrics": {name: number}, '
         '"recommendations": [{"action": str, "rationale": str, '
         '"priority": "high"|"medium"|"low"}], '
         '"confidence": "high"|"medium"|"low"}'
@@ -102,6 +93,13 @@ AGENT_SYSTEM_PROMPTS: dict[AgentName, str] = {
     ),
 }
 
+# All agents share one output language so report sections never mix English and Chinese.
+LANGUAGE_DIRECTIVE = (
+    "用简体中文输出所有面向用户的文字（summary、findings.claim、"
+    "recommendations.action、recommendations.rationale、评估反馈）；"
+    "专有名词、证据编号和字段键可保留原文。"
+)
+
 
 def _tool_specs(tools: list[Any]) -> list[ToolSpec]:
     return [
@@ -109,7 +107,7 @@ def _tool_specs(tools: list[Any]) -> list[ToolSpec]:
     ]
 
 
-_SOURCE_TYPES = {"metric", "tool", "web", "db", "knowledge", "model"}
+_SOURCE_TYPES = {"metric", "tool", "web", "db", "model"}
 _CONTRACT_KEYS = {"summary", "findings", "metrics", "recommendations", "confidence"}
 
 
@@ -293,7 +291,7 @@ class AgentRunner:
     async def run(self, task: AgentInput) -> AgentOutput:
         tools = self._gateway_tools()
         messages = [
-            Message(role="system", content=AGENT_SYSTEM_PROMPTS[self._agent]),
+            Message(role="system", content=f"{AGENT_SYSTEM_PROMPTS[self._agent]}\n{LANGUAGE_DIRECTIVE}"),
             Message(role="user", content=self._task_prompt(task)),
         ]
         if self._agent == AgentName.FINANCE:
@@ -352,6 +350,7 @@ class AgentRunner:
         if output is None:
             logger.warning(
                 "agent_invalid_output",
+                workflow_id=self._context.workflow_id,
                 task=task.task_key,
                 agent=self._agent.value,
                 stage="initial",
@@ -359,7 +358,7 @@ class AgentRunner:
             )
             # One bounded follow-up without tools: ask for the JSON contract only.
             repair_messages = [
-                Message(role="system", content=AGENT_SYSTEM_PROMPTS[self._agent]),
+                Message(role="system", content=f"{AGENT_SYSTEM_PROMPTS[self._agent]}\n{LANGUAGE_DIRECTIVE}"),
                 *messages[1:],
             ]
             # Keep the repair prompt within the provider's context window.
@@ -395,6 +394,7 @@ class AgentRunner:
             if output is None:
                 logger.warning(
                     "agent_invalid_output",
+                    workflow_id=self._context.workflow_id,
                     task=task.task_key,
                     agent=self._agent.value,
                     stage="repair",
@@ -452,12 +452,18 @@ class AgentRunner:
         upstream = "\n".join(
             f"- {ref.task_key} ({ref.agent}): {ref.summary}" for ref in task.upstream_results
         )
+        skill_context = ""
+        if task.skill:
+            procedures = "\n".join(instructions(name, task.user_query)
+                                   for name in [task.skill, *task.auxiliary_skills])
+            skill_context = f"\nSOP procedures:\n{procedures}\n"
         return (
             f"Workflow: {task.workflow_id}\nTask: {task.task_key}\n"
+            f"SOP Skill: {task.skill or '(none)'}\n"
             f"Market: {task.market or 'unknown'}  Currency: {task.currency or 'unknown'}\n"
             f"Time range: {time_range['start']} .. {time_range['end']}\n"
             f"Instruction: {task.description}\n"
-            f"Upstream results:\n{upstream or '(none)'}"
+            f"Upstream results:\n{upstream or '(none)'}{skill_context}"
         )
 
 

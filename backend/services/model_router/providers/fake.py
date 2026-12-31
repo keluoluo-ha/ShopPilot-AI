@@ -7,7 +7,6 @@ from typing import Any
 from backend.services.model_router.providers.base import (
     BaseProvider,
     ChatResult,
-    EmbeddingResult,
     Message,
     ToolSpec,
     Usage,
@@ -25,13 +24,11 @@ class FakeProvider(BaseProvider):
         model_name: str = "fake-model",
         reply: str = "fake response",
         tool_calls: list[dict[str, Any]] | None = None,
-        embedding_dim: int = 8,
         fail_times: int = 0,
     ) -> None:
         self.model_name = model_name
         self._reply = reply
         self._tool_calls = tool_calls or []
-        self._embedding_dim = embedding_dim
         self._fail_times = fail_times
         self.calls: list[list[Message]] = []
 
@@ -63,10 +60,3 @@ class FakeProvider(BaseProvider):
             latency_ms=1,
         )
 
-    async def embed(self, texts: list[str]) -> EmbeddingResult:
-        return EmbeddingResult(
-            embeddings=[[0.1] * self._embedding_dim for _ in texts],
-            usage=Usage(prompt_tokens=len(texts), total_tokens=len(texts)),
-            provider=self.provider_name,
-            model=self.model_name,
-        )

@@ -108,18 +108,6 @@ async def test_retryable_errors_are_declared(
     assert attempts["n"] == 2
 
 
-async def test_embed_uses_primary(model_config: ModelConfig) -> None:
-    router = ModelRouter(
-        model_config,
-        provider_factory=_factory_for({"p/primary": FakeProvider(embedding_dim=4)}),
-    )
-
-    result = await router.embed("solo", ["a", "b"])
-
-    assert len(result.embeddings) == 2
-    assert len(result.embeddings[0]) == 4
-
-
 async def test_capabilities_reported(model_config: ModelConfig) -> None:
     router = ModelRouter(model_config, provider_factory=_factory_for({"p/primary": FakeProvider()}))
     spec = router.capabilities("fast")

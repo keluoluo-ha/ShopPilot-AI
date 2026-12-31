@@ -11,7 +11,6 @@ import httpx
 from backend.services.model_router.providers.base import (
     BaseProvider,
     ChatResult,
-    EmbeddingResult,
     Message,
     ProviderAuthError,
     ProviderError,
@@ -151,22 +150,6 @@ class OpenAICompatibleProvider(BaseProvider):
             latency_ms=latency_ms,
             cost_amount=self._cost(usage),
         )
-
-    # --------------------------------------------------------------- embed
-    async def embed(self, texts: list[str]) -> EmbeddingResult:
-        payload = {"model": self.model_name, "input": texts}
-        data = await self._post("/embeddings", payload)
-        raw_usage = data.get("usage") or {}
-        return EmbeddingResult(
-            embeddings=[item["embedding"] for item in data.get("data", [])],
-            usage=Usage(
-                prompt_tokens=raw_usage.get("prompt_tokens", 0),
-                total_tokens=raw_usage.get("total_tokens", 0),
-            ),
-            provider=self.provider_name,
-            model=self.model_name,
-        )
-
 
 def _parse_arguments(raw: Any) -> dict[str, Any]:
     import json

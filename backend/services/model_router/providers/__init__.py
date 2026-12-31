@@ -3,7 +3,6 @@
 from backend.services.model_router.providers.base import (
     BaseProvider,
     ChatResult,
-    EmbeddingResult,
     Message,
     ToolCall,
     ToolSpec,
@@ -18,7 +17,6 @@ from backend.services.model_router.providers.openai_compatible import (
 __all__ = [
     "BaseProvider",
     "ChatResult",
-    "EmbeddingResult",
     "Message",
     "ToolCall",
     "ToolSpec",

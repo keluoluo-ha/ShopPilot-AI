@@ -21,7 +21,6 @@ from backend.services.model_router.pricing import estimate_cost
 from backend.services.model_router.providers.base import (
     BaseProvider,
     ChatResult,
-    EmbeddingResult,
     Message,
     ProviderError,
     ProviderRateLimitError,
@@ -133,6 +132,17 @@ class ModelRouter:
                 result.cost_amount = estimate_cost(
                     spec, result.usage.prompt_tokens, result.usage.completion_tokens
                 )
+            logger.info(
+                "flow_model_call",
+                workflow_id=structlog.contextvars.get_contextvars().get("workflow_id"),
+                agent=agent_name or "supervisor",
+                alias=alias,
+                model=key,
+                tool_names=[spec.name for spec in tools] if tools else [],
+                prompt_tokens=result.usage.prompt_tokens,
+                completion_tokens=result.usage.completion_tokens,
+                cost_amount=result.cost_amount,
+            )
             if self._usage_recorder is not None:
                 self._usage_recorder(result, agent_name or "")
             return result
@@ -149,11 +159,6 @@ class ModelRouter:
         self, provider: BaseProvider, messages: list[Message], **kwargs: Any
     ) -> ChatResult:
         return await provider.chat(messages, **kwargs)
-
-    # ----------------------------------------------------------------- embed
-    async def embed(self, alias: str, texts: list[str]) -> EmbeddingResult:
-        key = self._config.resolve(alias)[0]
-        return await self._provider_for(key).embed(texts)
 
     # ------------------------------------------------------------------ misc
     def capabilities(self, alias: str) -> ModelSpec:

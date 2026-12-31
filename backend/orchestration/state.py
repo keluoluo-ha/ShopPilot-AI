@@ -90,6 +90,7 @@ class TaskNode(BaseModel):
     max_attempts: int = 2
     timeout_seconds: int = 180
     critical: bool = False
+    skill: str | None = None
     result_ref: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
 
@@ -97,7 +98,7 @@ class TaskNode(BaseModel):
 class Finding(BaseModel):
     claim: str
     evidence_refs: list[str] = Field(default_factory=list)
-    source_type: Literal["metric", "tool", "web", "db", "knowledge", "model"] = "model"
+    source_type: Literal["metric", "tool", "web", "db", "model"] = "model"
 
 
 class Recommendation(BaseModel):
@@ -150,6 +151,7 @@ class AgentOutput(BaseModel):
 
 
 class AgentInput(BaseModel):
+    auxiliary_skills: list[str] = Field(default_factory=list)
     workflow_id: str
     tenant_id: int
     shop_id: int
@@ -160,6 +162,7 @@ class AgentInput(BaseModel):
     user_query: str = ""
     time_range: TimeRange = Field(default_factory=TimeRange)
     upstream_results: list[AgentResultRef] = Field(default_factory=list)
+    skill: str | None = None
 
 
 class EvaluationResult(BaseModel):

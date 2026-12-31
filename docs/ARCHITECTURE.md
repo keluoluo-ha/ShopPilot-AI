@@ -45,9 +45,9 @@
             │                  │                   │
             ▼                  ▼                   ▼
     ┌──────────────────────────────────┐  ┌──────────────┐
-    │ PostgreSQL 16 + pgvector            │  │   Redis      │
-    │ 业务唯一事实来源 + RAG 知识库      │  │ 缓存/锁/     │
-    │ （knowledge schema, 可重建索引）   │  │ Celery/状态  │
+    │ PostgreSQL 16                       │  │   Redis      │
+    │ 业务唯一事实来源                   │  │ 缓存/锁/     │
+    │                                    │  │ Celery/状态  │
     └──────────────────────────────────┘  └──────────────┘
                  ┌─────────────┐  ┌──────────────┐
                  │ Celery      │  │ Prometheus + │
@@ -99,7 +99,6 @@
 
 ### 3.8 database
 - `models/mysql`：identity、ecommerce、marketing、analytics、agent、workflow、integration。
-- `models/postgres`：知识文档、分块、向量。
 - `repositories`：每个聚合一个，始终带租户范围。
 - `migrations`：Alembic，每个数据库一个环境。
 - `schemas`：Pydantic 请求/响应模型。
@@ -112,16 +111,15 @@
 
 | 存储 | 职责 | 归属模块 |
 |---|---|---|
-| PostgreSQL 16 + pgvector | 业务、Agent、Workflow 数据的唯一事实来源；RAG 知识库（`knowledge` schema）；LangGraph Checkpoint（`checkpoint` schema） | `database/models`、Repository 层 |
+| PostgreSQL 16 | 业务、Agent、Workflow 数据的唯一事实来源；LangGraph Checkpoint（`checkpoint` schema） | `database/models`、Repository 层 |
 | Redis | 缓存、锁、Celery Broker、短期状态 | `backend/core/redis` |
 | ClickHouse | OLAP（后期，非 Phase 1） | 规划中 |
 | OSS / 本地存储 | 原始文件、报告、大型产物 | `backend/integrations/storage` |
 
 **规则**
 
-- 只有一个数据库引擎，业务数据与向量数据共享同一个 PostgreSQL 实例，各自使用不同 Schema。
+- 业务数据统一使用 PostgreSQL 实例。
 - 单库内使用本地事务保证一致性；Outbox 仅用于向外部系统（Redis、Webhook、通知）传播副作用。
-- 向量数据是派生索引（`knowledge` schema）：永远可以从知识文档重建。
 - LangGraph Checkpoint 存在独立的 `checkpoint` schema 中，不与业务事务混用。PostgreSQL 是 LangGraph 官方支持的 Checkpointer 后端。
 
 ## 5. 多 Agent 运行时
@@ -170,7 +168,7 @@ POST /api/v1/workflows
 |---|---|---|---|
 | ADR-01 | 模块化单体 Monorepo | 交付快、单次部署、模块边界清晰 | 微服务（否决：过早） |
 | ADR-02 | LangGraph 原生 Graph API | 项目要求；自带 checkpoint/interrupt | 自研编排（否决） |
-| ADR-03 | 单一 PostgreSQL + pgvector | 用户决策：一个数据库，减少运维与迁移复杂度；向量与业务同库不同 Schema | MySQL + 独立 Pg（早期方案，已否决） |
+| ADR-03 | 单一 PostgreSQL | 用户决策：一个数据库，减少运维与迁移复杂度 | MySQL + 独立 Pg（早期方案，已否决） |
 | ADR-04 | 确定性 Semantic Layer | 财务正确性与可审计性 | LLM 生成 SQL（否决：不安全） |
 | ADR-05 | 所有集成走适配器 | 供应商无关、Mock 优先开发 | Agent 内直接用 SDK（否决） |
 | ADR-06 | TikTok Shop Mock 优先 | 官方 API 权限可能未就绪 | 等真实 API（否决） |
@@ -209,7 +207,7 @@ docker compose:
   api     → FastAPI（uvicorn）
   worker  → Celery Worker
   beat    → Celery Beat
-  postgres (pgvector)
+  postgres
   redis
   （profile: monitoring）Prometheus + Grafana 栈（可选）
 ```
