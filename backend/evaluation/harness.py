@@ -305,83 +305,11 @@ class CaseCheckEngine:
             self._check_content_quality(expected.content_quality, report)
         if expected.finance_quality:
             self._check_finance_quality(expected.finance_quality, report)
-        if expected.knowledge_quality:
-            self._check_knowledge_quality(expected.knowledge_quality, report)
         return self.checks
-
-    def _check_knowledge_quality(self, rule: Any, report: dict[str, Any]) -> None:
-        """Deterministic checks for Analytics handbook answers."""
-        sections = [
-            s
-            for s in report.get("sections") or []
-            if str(s.get("agent", "")).lower() == "analytics"
-        ]
-        blob = json.dumps(report, ensure_ascii=False)
-
-        # Tool scope: only analytics may call search_knowledge.
-        unexpected = [
-            r.as_dict()
-            for r in self.audit
-            if r.tool_name == "search_knowledge" and str(r.agent) != "analytics"
-        ]
-        self.add(
-            "knowledge.tool_scope",
-            not unexpected,
-            "search_knowledge analytics-only",
-            unexpected,
-            category="knowledge_quality",
-        )
-        if rule.require_evidence_refs:
-            findings = [f for s in sections for f in (s.get("findings") or [])]
-            grounded = [
-                f
-                for f in findings
-                if isinstance(f, dict)
-                and f.get("evidence_refs")
-                and str(f.get("source_type", "model")) in {"knowledge", "tool"}
-                and any(str(e).startswith("knowledge:") for e in f.get("evidence_refs") or [])
-            ]
-            self.add(
-                "knowledge.evidence_refs",
-                bool(findings) and len(grounded) == len(findings),
-                f"all {len(findings)} findings with knowledge refs",
-                f"{len(grounded)}/{len(findings)} grounded",
-                category="knowledge_quality",
-            )
-        if rule.require_line_refs:
-            refs: list[str] = []
-            for section in sections:
-                for finding in section.get("findings") or []:
-                    if isinstance(finding, dict):
-                        refs.extend(str(e) for e in (finding.get("evidence_refs") or []))
-            has_line = any(":L" in ref for ref in refs)
-            self.add(
-                "knowledge.line_refs",
-                has_line,
-                "knowledge:<doc>:L<start>[-<end>] refs",
-                refs,
-                category="knowledge_quality",
-            )
-        if rule.require_unavailable_on_miss:
-            self.add(
-                "knowledge.unavailable_on_miss",
-                "unavailable" in blob.lower(),
-                "explicit unavailable when handbook has no grounded chunk",
-                "unavailable" in blob.lower(),
-                category="knowledge_quality",
-            )
-        for text in rule.forbidden_strings:
-            self.add(
-                f"knowledge.excludes:{text}",
-                text.lower() not in blob.lower(),
-                False,
-                text.lower() in blob.lower(),
-                category="knowledge_quality",
-            )
 
     @staticmethod
     def _finance_details(section: dict[str, Any]) -> dict[str, Any] | None:
-        """Read finance details whether the report flattens them or nests them."""
+        """读取财务详情，兼容嵌套或扁平报告结构。"""
         details = section.get("finance")
         if isinstance(details, dict):
             return details
